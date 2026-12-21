@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>POL-TITAN Online — Decentralized Polygon Protocol</title>
+  <title>POLTITAN — Decentralized Polygon Protocol</title>
   <!-- Ethers.js v6 with automatic CDN fallback -->
   <script src="https://cdn.jsdelivr.net/npm/ethers@6.13.4/dist/ethers.umd.min.js"></script>
   <script>
@@ -15,7 +15,7 @@
   <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet" />
   <!-- Google Fonts -->
   <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./style.css?v=2.4.0" />
+  <link rel="stylesheet" href="./style.css?v=2.5.0" />
 </head>
 <body>
 
@@ -50,17 +50,16 @@
       </div>
 
       <div class="auth-logo-wrap">
-        <div class="auth-logo-icon"><i class="fa-solid fa-gem"></i></div>
-        <h1>POLTITAN <span>ONLINE</span></h1>
-        <p class="auth-tagline" data-i18n="app_tagline">Polygon Mainnet • 200 POL Entry • 5x Cap Protocol</p>
+        <div class="auth-logo-icon polygon-badge">
+          <svg class="polygon-logo-svg" viewBox="0 0 38.4 33.5" xmlns="http://www.w3.org/2000/svg" aria-label="Polygon Logo">
+            <path fill="#FFFFFF" d="M29,10.2c-0.7-0.4-1.6-0.4-2.4,0L21,13.5l-3.8,2.1l-5.5,3.3c-0.7,0.4-1.6,0.4-2.4,0L5,16.3c-0.7-0.4-1.2-1.2-1.2-2.1v-5c0-0.8,0.4-1.6,1.2-2.1l4.3-2.5c0.7-0.4,1.6-0.4,2.4,0L16,7.2c0.7,0.4,1.2,1.2,1.2,2.1v3.3l3.8-2.2V7c0-0.8-0.4-1.6-1.2-2.1l-8-4.7c-0.7-0.4-1.6-0.4-2.4,0L1.2,5C0.4,5.4,0,6.2,0,7v9.4c0,0.8,0.4,1.6,1.2,2.1l8.1,4.7c0.7,0.4,1.6,0.4,2.4,0l5.5-3.2l3.8-2.2l5.5-3.2c0.7-0.4,1.6-0.4,2.4,0l4.3,2.5c0.7,0.4,1.2,1.2,1.2,2.1v5c0,0.8-0.4,1.6-1.2,2.1L29,28.8c-0.7,0.4-1.6,0.4-2.4,0l-4.3-2.5c-0.7-0.4-1.2-1.2-1.2-2.1V21l-3.8,2.2v3.3c0,0.8,0.4,1.6,1.2,2.1l8.1,4.7c0.7,0.4,1.6,0.4,2.4,0l8.1-4.7c0.7-0.4,1.2-1.2,1.2-2.1V17c0-0.8-0.4-1.6-1.2-2.1L29,10.2z"/>
+          </svg>
+        </div>
+        <h1>POL<span>TITAN</span></h1>
         <div class="auth-live-strip">
-          <span class="live-mini-pill">
-            <i class="fa-solid fa-vault"></i>
-            <span data-i18n="pool_label">Pool</span>: <strong id="authContractBal">--</strong> POL
-          </span>
-          <span class="live-mini-pill">
+          <span class="live-mini-pill titan-only-pill">
             <i class="fa-solid fa-bolt"></i>
-            1 Titan ≈ <strong id="authTitanRate">--</strong> POL
+            <span data-i18n="auth_today_titan">Today's 1 TITAN</span> = <strong id="authTitanRate">0.0000</strong> POL
           </span>
         </div>
       </div>
@@ -68,7 +67,7 @@
       <!-- MOBILE WALLET WARNING -->
       <div id="walletMobileBanner" class="inline-alert warn hidden">
         <i class="fa-solid fa-triangle-exclamation"></i>
-        <span data-i18n="mobile_wallet_warn">Please open poltitan.online inside MetaMask, Trust Wallet, or TokenPocket DApp Browser.</span>
+        <span data-i18n="mobile_wallet_warn">Please open poltitan.online inside MetaMask, Trust Wallet, or TokenPocket decentralized application DApp Browser.</span>
       </div>
 
       <!-- WRONG NETWORK WARNING ON AUTH -->
@@ -153,7 +152,7 @@
         <div class="brand-wrap" id="brandHomeBtn">
           <span id="networkDot" class="brand-dot"></span>
           <div>
-            <span class="brand-text">POLTITAN <small>ONLINE</small></span>
+            <span class="brand-text">POL<span class="brand-accent">TITAN</span></span>
             <div id="rpcStatusBadge" class="hdr-sub-status" data-i18n="rpc_live">Live · Polygon</div>
           </div>
         </div>
@@ -199,7 +198,9 @@
     <aside id="sideMenu" class="side-menu">
       <div class="side-menu-top">
         <div class="drawer-brand">
-          <div class="drawer-avatar"><i class="fa-solid fa-gem"></i></div>
+          <div class="drawer-avatar polygon-badge"><svg class="polygon-logo-svg-sm" viewBox="0 0 38.4 33.5" xmlns="http://www.w3.org/2000/svg" aria-label="Polygon">
+            <path fill="#FFFFFF" d="M29,10.2c-0.7-0.4-1.6-0.4-2.4,0L21,13.5l-3.8,2.1l-5.5,3.3c-0.7,0.4-1.6,0.4-2.4,0L5,16.3c-0.7-0.4-1.2-1.2-1.2-2.1v-5c0-0.8,0.4-1.6,1.2-2.1l4.3-2.5c0.7-0.4,1.6-0.4,2.4,0L16,7.2c0.7,0.4,1.2,1.2,1.2,2.1v3.3l3.8-2.2V7c0-0.8-0.4-1.6-1.2-2.1l-8-4.7c-0.7-0.4-1.6-0.4-2.4,0L1.2,5C0.4,5.4,0,6.2,0,7v9.4c0,0.8,0.4,1.6,1.2,2.1l8.1,4.7c0.7,0.4,1.6,0.4,2.4,0l5.5-3.2l3.8-2.2l5.5-3.2c0.7-0.4,1.6-0.4,2.4,0l4.3,2.5c0.7,0.4,1.2,1.2,1.2,2.1v5c0,0.8-0.4,1.6-1.2,2.1L29,28.8c-0.7,0.4-1.6,0.4-2.4,0l-4.3-2.5c-0.7-0.4-1.2-1.2-1.2-2.1V21l-3.8,2.2v3.3c0,0.8,0.4,1.6,1.2,2.1l8.1,4.7c0.7,0.4,1.6,0.4,2.4,0l8.1-4.7c0.7-0.4,1.2-1.2,1.2-2.1V17c0-0.8-0.4-1.6-1.2-2.1L29,10.2z"/>
+          </svg></div>
           <div>
             <h3 id="menuUsername">User</h3>
             <p id="menuUserId">ID #-- • Polygon</p>
@@ -775,6 +776,6 @@
   </div>
 
   <!-- LIVE MODULE CONTROLLER -->
-  <script type="module" src="./ui-app.js?v=2.4.0"></script>
+  <script type="module" src="./ui-app.js?v=2.5.0"></script>
 </body>
 </html>

@@ -1124,3 +1124,35 @@ button:disabled { opacity: 0.45; cursor: not-allowed !important; }
   background: rgba(56, 189, 248, 0.14);
   color: var(--sky);
 }
+
+/* =========================================================
+   v2.5 POLYGON REAL LOGO & AUTH POLISH
+   ========================================================= */
+.polygon-badge {
+  background: linear-gradient(135deg, #8247e5 0%, #6c2bd9 100%) !important;
+  color: #ffffff !important;
+  box-shadow: 0 10px 26px rgba(130, 71, 229, 0.45) !important;
+  border: 1.5px solid rgba(192, 132, 252, 0.42);
+}
+.polygon-logo-svg {
+  width: 34px;
+  height: 30px;
+  display: block;
+}
+.polygon-logo-svg-sm {
+  width: 24px;
+  height: 21px;
+  display: block;
+}
+.brand-accent {
+  color: var(--cyan);
+}
+.titan-only-pill {
+  padding: 6px 14px;
+  font-size: 11.5px;
+  border-color: var(--border-soft);
+  background: rgba(0, 229, 255, 0.08);
+}
+.titan-only-pill strong {
+  color: var(--cyan);
+}
