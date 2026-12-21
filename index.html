@@ -4,13 +4,18 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>POL-TITAN Online — Decentralized Polygon Protocol</title>
-  <!-- Ethers.js v6 (Matches config.js & live contract logic) -->
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/ethers/6.13.4/ethers.umd.min.js"></script>
+  <!-- Ethers.js v6 with automatic CDN fallback -->
+  <script src="https://cdn.jsdelivr.net/npm/ethers@6.13.4/dist/ethers.umd.min.js"></script>
+  <script>
+    if (!window.ethers) {
+      document.write('<script src="https://unpkg.com/ethers@6.13.4/dist/ethers.umd.min.js"><\/script>');
+    }
+  </script>
   <!-- FontAwesome -->
   <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet" />
   <!-- Google Fonts -->
   <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./style.css?v=2.1.0" />
+  <link rel="stylesheet" href="./style.css?v=2.2.0" />
 </head>
 <body>
 
@@ -58,7 +63,7 @@
         </button>
       </div>
 
-      <!-- TAB 1: AUTOMATIC WALLET LOGIN + PREVIEW MODE -->
+      <!-- TAB 1: AUTOMATIC WALLET LOGIN + PREVIEW BY ID / USERNAME / WALLET -->
       <div id="authPaneLogin" class="auth-pane active">
         <button type="button" id="autoLoginBtn" class="btn-primary-glow full-width">
           <i class="fa-solid fa-wallet"></i> Automatic Wallet Login
@@ -68,15 +73,15 @@
         <div class="auth-divider"><span>OR PREVIEW ANY ACCOUNT</span></div>
 
         <div class="input-group">
-          <label for="previewAddressInput">Enter Wallet Address (0x...)</label>
-          <input type="text" id="previewAddressInput" class="form-input" placeholder="0x... wallet address dalein" autocomplete="off" />
+          <label for="previewAddressInput">Enter User ID, Username, or Wallet (0x...)</label>
+          <input type="text" id="previewAddressInput" class="form-input" placeholder="e.g. 1, PolTitan, ya 0x..." autocomplete="off" />
         </div>
         <button type="button" id="previewAccountBtn" class="btn-outline-cyan full-width">
           <i class="fa-solid fa-eye"></i> Preview Live Account (View Mode)
         </button>
       </div>
 
-      <!-- TAB 2: NEW JOINING (200 POL — EXACT CONTRACT FLOW) -->
+      <!-- TAB 2: NEW JOINING (200 POL — SUPPORTS ID, USERNAME, OR 0x ADDRESS) -->
       <div id="authPaneJoin" class="auth-pane">
         <div class="join-price-banner">
           <div>
@@ -98,8 +103,8 @@
         </div>
 
         <div class="input-group">
-          <label for="regSponsorInput">Sponsor Username or Wallet Address (0x...)</label>
-          <input type="text" id="regSponsorInput" class="form-input" placeholder="Sponsor username ya 0x... address" autocomplete="off" />
+          <label for="regSponsorInput">Sponsor ID, Username, or Wallet (0x...)</label>
+          <input type="text" id="regSponsorInput" class="form-input" placeholder="e.g. 1, PolTitan, ya 0x..." autocomplete="off" />
         </div>
 
         <button type="button" id="registerBtn" class="btn-emerald-glow full-width">
@@ -423,7 +428,7 @@
 
           <div class="input-group">
             <label for="retopupTotalInput">Total Re-Topup Amount (POL)</label>
-            <input type="number" id="retopupTotalInput" class="form-input" value="200" min="1" step="any" />
+            <input type="number" id="retopupTotalInput" class="form-input" value="200" min="200" step="any" />
           </div>
 
           <div class="input-group">
@@ -458,8 +463,8 @@
           </div>
 
           <div class="input-group">
-            <label for="trRecipientInput">Recipient Username or Address (0x...)</label>
-            <input type="text" id="trRecipientInput" class="form-input" placeholder="Username ya 0x... wallet address" autocomplete="off" />
+            <label for="trRecipientInput">Recipient ID, Username, or Address (0x...)</label>
+            <input type="text" id="trRecipientInput" class="form-input" placeholder="ID, Username, ya 0x... wallet address" autocomplete="off" />
           </div>
 
           <div class="input-group">
@@ -523,7 +528,7 @@
                 <tr>
                   <th>#</th>
                   <th>Wallet Address</th>
-                  <th>Explorer</th>
+                  <th>Actions</th>
                 </tr>
               </thead>
               <tbody id="directReferralsBody">
@@ -559,6 +564,7 @@
             <div class="info-row"><span>Claim Status</span><strong id="nftClaimedText">--</strong></div>
             <div class="info-row"><span>Unlock Countdown</span><strong id="nftCountdownText" class="txt-cyan">--</strong></div>
             <div class="info-row"><span>Global NFT Pool Balance</span><strong id="nftGlobalPoolMirror">0 POL</strong></div>
+            <div class="info-row"><span>Frozen NFT Pool Balance</span><strong id="nftFrozenPoolMirror">0 POL</strong></div>
             <div class="info-row"><span>Eligible NFT Users</span><strong id="nftGlobalUsersMirror">0</strong></div>
           </div>
 
@@ -593,6 +599,7 @@
             <div class="info-row"><span>Daily Reserved for Claim</span><strong id="ovDailyReserved">0 POL</strong></div>
             <div class="info-row"><span>Active Qualified Titans</span><strong id="ovQualifiedTitans">0</strong></div>
             <div class="info-row"><span>Active Unqualified Titans</span><strong id="ovUnqualifiedTitans">0</strong></div>
+            <div class="info-row"><span>Royalty Achievers</span><strong id="ovRoyaltyAchievers">0</strong></div>
             <div class="info-row"><span>NFT Pool Balance</span><strong id="ovNftPool">0 POL</strong></div>
             <div class="info-row"><span>NFT Eligible Users</span><strong id="ovNftUsers">0</strong></div>
             <div class="info-row"><span>Total Repurchase Pool</span><strong id="ovRepurchasePool">0 POL</strong></div>
@@ -666,6 +673,6 @@
   </div>
 
   <!-- LIVE MODULE CONTROLLER -->
-  <script type="module" src="./ui-app.js?v=2.1.0"></script>
+  <script type="module" src="./ui-app.js?v=2.2.0"></script>
 </body>
 </html>

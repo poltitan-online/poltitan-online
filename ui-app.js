@@ -1,4 +1,5 @@
-// POL-TITAN Online v2.1 — Live Mainnet dApp Controller (Wired to config.js)
+// POL-TITAN Online v2.2 — Live Mainnet dApp Controller
+// 100% Verified against config.js ABI (supports ID, Username & 0x Address lookup)
 import { POLTITAN_CONFIG, POLTITAN_ABI } from "./config.js?v=1.0.0";
 
 const ethers = window.ethers;
@@ -102,6 +103,37 @@ async function copyText(text, label = "Copied!") {
     ta.remove();
     showToast(label, "success");
   }
+}
+
+// Resolve User ID (e.g. "1"), Username (e.g. "PolTitan"), or 0x Address via config.js ABI
+async function resolveUserIdentifier(rawInput) {
+  const val = (rawInput || "").trim().replace(/^#/, "");
+  if (!val) return null;
+
+  if (val.startsWith("0x") && ethers.isAddress(val)) {
+    return ethers.getAddress(val);
+  }
+
+  if (!state.readContract) {
+    const ok = await initReadProvider();
+    if (!ok) return null;
+  }
+
+  // Numeric User ID -> userById(uint256)
+  if (/^\d+$/.test(val)) {
+    try {
+      const addr = await state.readContract.userById(BigInt(val));
+      if (addr && addr !== ethers.ZeroAddress) return ethers.getAddress(addr);
+    } catch {}
+    return null;
+  }
+
+  // Username -> getUserByUsername(string)
+  try {
+    const addr = await state.readContract.getUserByUsername(val);
+    if (addr && addr !== ethers.ZeroAddress) return ethers.getAddress(addr);
+  } catch {}
+  return null;
 }
 
 // =========================================================================
@@ -223,9 +255,11 @@ async function loadPublicOverview() {
     $("ovDailyReserved").textContent = `${fmtPol(ov.dailyReservedForClaim)} POL`;
     $("ovQualifiedTitans").textContent = ov.activeQualifiedTitans.toString();
     $("ovUnqualifiedTitans").textContent = ov.activeUnqualifiedTitans.toString();
+    $("ovRoyaltyAchievers").textContent = ov.royaltyAchieversCount.toString();
     $("ovNftPool").textContent = `${fmtPol(ov.nftPoolBalance)} POL`;
     $("ovNftUsers").textContent = ov.nftEligibleUsers.toString();
     $("nftGlobalPoolMirror").textContent = `${fmtPol(ov.nftPoolBalance)} POL`;
+    $("nftFrozenPoolMirror").textContent = `${fmtPol(ov.frozenNftPoolBalance)} POL`;
     $("nftGlobalUsersMirror").textContent = ov.nftEligibleUsers.toString();
     $("ovRepurchasePool").textContent = `${fmtPol(ov.totalRepurchasePool)} POL`;
     $("ovHoldPool").textContent = `${fmtPol(ov.totalHoldPool)} POL`;
@@ -271,7 +305,7 @@ function startTickTimer() {
 }
 
 // =========================================================================
-// WALLET CONNECT, NETWORK SWITCH & PREVIEW MODE
+// WALLET CONNECT, NETWORK SWITCH & PREVIEW MODE (ID / USERNAME / 0x)
 // =========================================================================
 async function switchToPolygon() {
   if (!window.ethereum) return;
@@ -369,7 +403,6 @@ async function connectWallet(silent = false, autoEnter = true) {
       await loadPublicOverview();
     }
 
-    // Update wallet POL balance on Join screen too
     const bal = await state.browserProvider.getBalance(state.userAddress);
     const balStr = `${fmtPol(bal, 3)} POL`;
     $("regWalletBal").textContent = balStr;
@@ -385,32 +418,36 @@ async function connectWallet(silent = false, autoEnter = true) {
   }
 }
 
+async function openPreviewForAddress(targetAddr) {
+  state.isViewOnly = true;
+  state.viewingAddress = ethers.getAddress(targetAddr);
+  updateNetworkUI();
+  await loadAccountDashboard(state.viewingAddress, true);
+}
+
 async function handlePreviewAccount() {
   const raw = ($("previewAddressInput").value || "").trim();
   if (!raw) {
-    showToast("Please enter a Polygon wallet address (0x...).", "warn");
+    showToast("User ID (e.g. 1), Username (e.g. PolTitan), ya 0x... wallet dalein.", "warn");
     return;
   }
-  if (!state.readContract) {
-    const ok = await initReadProvider();
-    if (!ok) {
-      showToast("Polygon RPC offline. Please retry.", "error");
+
+  const btn = $("previewAccountBtn");
+  const origHtml = btn.innerHTML;
+  btn.disabled = true;
+  btn.textContent = "Searching on Polygon...";
+
+  try {
+    const resolvedAddr = await resolveUserIdentifier(raw);
+    if (!resolvedAddr) {
+      showToast(`Account "${raw}" POL-TITAN contract mein nahi mila.`, "warn");
       return;
     }
+    await openPreviewForAddress(resolvedAddr);
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = origHtml;
   }
-
-  let targetAddr = null;
-  if (ethers.isAddress(raw)) {
-    targetAddr = ethers.getAddress(raw);
-  } else {
-    showToast("Preview Mode ke liye valid 0x... wallet address dalein.", "warn");
-    return;
-  }
-
-  state.isViewOnly = true;
-  state.viewingAddress = targetAddr;
-  updateNetworkUI();
-  await loadAccountDashboard(targetAddr, true);
 }
 
 // =========================================================================
@@ -440,7 +477,6 @@ async function loadAccountDashboard(targetAddr, viewOnly = false) {
         showToast("Yeh wallet abhi POL-TITAN mein registered nahi hai.", "warn");
         return;
       }
-      // Connected wallet not registered -> switch to New Joining tab on Gate
       $("appShell").classList.add("hidden");
       $("authOverlay").classList.remove("hidden");
       switchAuthTab("join");
@@ -482,7 +518,7 @@ function renderUserDashboard(targetAddr, d, levels, directs, viewOnly) {
   $("uQualifiedTitans").textContent = d.liveQualifiedTitans.toString();
   $("uUnqualifiedTitans").textContent = d.liveUnqualifiedTitans.toString();
 
-  // Referral Links: primary (username or wallet) + exact 0x wallet link
+  // Referral Links: primary (username if set, otherwise wallet address) + exact 0x wallet link
   const refKey = d.username && d.username.length > 0 ? d.username : targetAddr;
   const primaryRefUrl = `${POLTITAN_CONFIG.DOMAIN}/?ref=${encodeURIComponent(refKey)}`;
   const walletRefUrl = `${POLTITAN_CONFIG.DOMAIN}/?ref=${targetAddr}`;
@@ -556,7 +592,7 @@ function renderUserDashboard(targetAddr, d, levels, directs, viewOnly) {
   }
   $("totalTitansBadge").textContent = totalL.toString();
 
-  // Direct Referrals Table
+  // Direct Referrals Table (with View Mode + PolygonScan)
   $("directListCount").textContent = directs.length.toString();
   const tbody = $("directReferralsBody");
   if (directs.length === 0) {
@@ -566,9 +602,18 @@ function renderUserDashboard(targetAddr, d, levels, directs, viewOnly) {
       <tr>
         <td>${idx + 1}</td>
         <td class="mono">${shortAddr(addr)}</td>
-        <td><a href="${POLTITAN_CONFIG.EXPLORER_URL}/address/${addr}" target="_blank" rel="noopener" style="color:var(--cyan);">View ↗</a></td>
+        <td>
+          <div class="tbl-action-wrap">
+            <button type="button" class="btn-tbl-view" data-preview-addr="${addr}">Inspect</button>
+            <a href="${POLTITAN_CONFIG.EXPLORER_URL}/address/${addr}" target="_blank" rel="noopener" style="color:var(--cyan);font-size:11px;">Scan ↗</a>
+          </div>
+        </td>
       </tr>
     `).join("");
+
+    tbody.querySelectorAll("[data-preview-addr]").forEach((btn) => {
+      btn.addEventListener("click", () => openPreviewForAddress(btn.dataset.previewAddr));
+    });
   }
 
   // NFT Panel
@@ -676,13 +721,11 @@ async function sendTx(btnEl, labelPending, txFactory, successMsg) {
 }
 
 async function handleRegister() {
-  // Connect wallet automatically first if not yet connected
   if (!state.writeContract || state.chainId !== POLTITAN_CONFIG.CHAIN_ID) {
     const connected = await connectWallet(false, false);
     if (!connected) return;
   }
 
-  // Check if wallet is already registered
   try {
     const existing = await state.readContract.getUserDirectDashboard(state.userAddress);
     if (BigInt(existing.userId) > 0n) {
@@ -692,14 +735,27 @@ async function handleRegister() {
     }
   } catch {}
 
-  const raw = ($("regSponsorInput").value || "").trim() || POLTITAN_CONFIG.DEFAULT_REF_USERNAME;
+  const raw = ($("regSponsorInput").value || "").trim().replace(/^#/, "") || POLTITAN_CONFIG.DEFAULT_REF_USERNAME;
   const valueWei = ethers.parseEther(POLTITAN_CONFIG.JOIN_AMOUNT_POL);
 
+  // Supports Sponsor 0x address, numeric User ID (via userById), OR Sponsor Username
   if (raw.startsWith("0x") && ethers.isAddress(raw)) {
     await sendTx(
       $("registerBtn"),
       "Activating ID...",
-      () => state.writeContract.register(raw, { value: valueWei }),
+      () => state.writeContract.register(ethers.getAddress(raw), { value: valueWei }),
+      "Welcome to POL-TITAN! Your ID is now active."
+    );
+  } else if (/^\d+$/.test(raw)) {
+    const sponsorAddr = await resolveUserIdentifier(raw);
+    if (!sponsorAddr) {
+      showToast(`Sponsor ID #${raw} nahi mila. Valid Sponsor ID ya Username dalein.`, "error");
+      return;
+    }
+    await sendTx(
+      $("registerBtn"),
+      "Activating ID...",
+      () => state.writeContract.register(sponsorAddr, { value: valueWei }),
       "Welcome to POL-TITAN! Your ID is now active."
     );
   } else {
@@ -792,10 +848,10 @@ async function handleRetopup() {
 }
 
 async function handleTransferRepurchase() {
-  const target = ($("trRecipientInput").value || "").trim();
+  const target = ($("trRecipientInput").value || "").trim().replace(/^#/, "");
   const amtStr = ($("trAmountInput").value || "").trim();
   if (!target) {
-    showToast("Enter a recipient username or Polygon address.", "warn");
+    showToast("Enter a recipient ID, username, or Polygon address.", "warn");
     return;
   }
   if (!amtStr || Number(amtStr) <= 0) {
@@ -807,7 +863,19 @@ async function handleTransferRepurchase() {
     await sendTx(
       $("transferRepBtn"),
       "Sending...",
-      () => state.writeContract.transferRepurchase(target, amtWei),
+      () => state.writeContract.transferRepurchase(ethers.getAddress(target), amtWei),
+      "Repurchase POL transferred successfully!"
+    );
+  } else if (/^\d+$/.test(target)) {
+    const resolvedAddr = await resolveUserIdentifier(target);
+    if (!resolvedAddr) {
+      showToast(`Recipient ID #${target} nahi mila.`, "error");
+      return;
+    }
+    await sendTx(
+      $("transferRepBtn"),
+      "Sending...",
+      () => state.writeContract.transferRepurchase(resolvedAddr, amtWei),
       "Repurchase POL transferred successfully!"
     );
   } else {
@@ -890,7 +958,6 @@ async function handleCreatorSweep() {
 // BIND EVENTS & BOOTSTRAP
 // =========================================================================
 function bindEvents() {
-  // Auth Gate tabs & actions
   $("tabBtnLogin").addEventListener("click", () => switchAuthTab("login"));
   $("tabBtnJoin").addEventListener("click", () => switchAuthTab("join"));
   $("autoLoginBtn").addEventListener("click", () => connectWallet(false, true));
@@ -901,7 +968,6 @@ function bindEvents() {
     copyText(POLTITAN_CONFIG.CONTRACT_ADDRESS, "Contract address copied!")
   );
 
-  // Header & Side Menu
   $("menuToggleBtn").addEventListener("click", () => toggleSideMenu());
   $("dashOpenMenuBtn").addEventListener("click", () => toggleSideMenu(true));
   $("closeDrawerBtn").addEventListener("click", () => toggleSideMenu(false));
@@ -929,7 +995,6 @@ function bindEvents() {
     if (target) await loadAccountDashboard(target, state.isViewOnly);
   });
 
-  // Copy buttons
   $("copyContractBtn").addEventListener("click", () =>
     copyText(POLTITAN_CONFIG.CONTRACT_ADDRESS, "Contract address copied!")
   );
@@ -946,7 +1011,6 @@ function bindEvents() {
     copyText($("uRefLinkInput").dataset.walletRef || $("teamRefLinkInput").value, "Wallet referral link copied!")
   );
 
-  // Username, Finance, NFT, Sync
   $("checkUsernameBtn").addEventListener("click", handleCheckUsername);
   $("setUsernameBtn").addEventListener("click", handleSetUsername);
   $("withdrawBtn").addEventListener("click", handleWithdraw);
@@ -975,7 +1039,6 @@ function bindEvents() {
   $("claimNftBtn").addEventListener("click", handleClaimNft);
   $("syncAccountBtn").addEventListener("click", handleSyncAccount);
 
-  // Creator Controls
   $("fillExactShortfallBtn").addEventListener("click", () => {
     if (state.creatorStatus) {
       $("crRefillInput").value = ethers.formatEther(state.creatorStatus.liveShortfallPol);
@@ -995,7 +1058,6 @@ async function boot() {
   initReferralParam();
   bindEvents();
   await loadPublicOverview();
-  // Silently read wallet address/balance if already authorized, while keeping Login/Joining gate visible until user taps Login
   if (window.ethereum) {
     try {
       const accs = await window.ethereum.request({ method: "eth_accounts" });
