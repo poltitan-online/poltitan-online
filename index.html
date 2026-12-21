@@ -3,90 +3,117 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>PolTitan Online — Web3 DeFi Protocol (Polygon)</title>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/ethers/5.7.2/ethers.umd.min.js"></script>
+  <title>POL-TITAN Online — Decentralized Polygon Protocol</title>
+  <!-- Ethers.js v6 (Matches config.js & live contract logic) -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/ethers/6.13.4/ethers.umd.min.js"></script>
+  <!-- FontAwesome -->
   <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet" />
+  <!-- Google Fonts -->
   <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="style.css" />
+  <link rel="stylesheet" href="./style.css?v=2.1.0" />
 </head>
 <body>
 
-  <!-- TOAST NOTIFICATION -->
-  <div id="toastBox" class="toast-box"></div>
+  <!-- TOAST CONTAINER -->
+  <div id="toastContainer" class="toast-container"></div>
 
   <!-- =========================================================
-       LOGIN & JOINING OVERLAY (OLD-STYLE GATE, NEW CYAN-EMERALD THEME)
+       LOGIN & JOINING GATE (OLD-STYLE FLOW, NEW NAVY/CYAN/EMERALD THEME)
        ========================================================= -->
   <div id="authOverlay" class="auth-overlay">
     <div class="auth-card">
       <div class="auth-logo-wrap">
         <div class="auth-logo-icon"><i class="fa-solid fa-gem"></i></div>
         <h1>POLTITAN <span>ONLINE</span></h1>
-        <p class="auth-tagline">Decentralized Polygon Protocol • 200 POL Entry • 5x Cap</p>
+        <p class="auth-tagline">Polygon Mainnet • 200 POL Entry • 5x Cap Protocol</p>
+        <div class="auth-live-strip">
+          <span id="authRpcBadge" class="status-badge badge-gold">Connecting RPC...</span>
+          <span class="live-mini-pill"><i class="fa-solid fa-users"></i> <strong id="authTotalUsers">--</strong> Users</span>
+          <span class="live-mini-pill"><i class="fa-solid fa-vault"></i> <strong id="authContractBal">--</strong> POL</span>
+        </div>
       </div>
 
-      <!-- MODE SWITCHER: LOGIN vs JOINING -->
+      <!-- MOBILE WALLET WARNING -->
+      <div id="walletMobileBanner" class="inline-alert warn hidden">
+        <i class="fa-solid fa-triangle-exclamation"></i>
+        <span>MetaMask, Trust Wallet ya TokenPocket ke DApp Browser mein <strong>poltitan.online</strong> kholen.</span>
+      </div>
+
+      <!-- WRONG NETWORK WARNING ON AUTH -->
+      <div id="authWrongNetBanner" class="inline-alert danger hidden">
+        <div>
+          <i class="fa-solid fa-circle-exclamation"></i>
+          <span>Wrong Network! Please switch to Polygon Mainnet (137).</span>
+        </div>
+        <button type="button" id="authSwitchNetBtn" class="btn-mini-danger">Switch</button>
+      </div>
+
+      <!-- MODE SWITCHER: LOGIN vs NEW JOINING -->
       <div class="auth-tabs">
-        <button type="button" class="auth-tab active" id="tabBtnLogin" onclick="switchAuthTab('login')">
+        <button type="button" class="auth-tab active" id="tabBtnLogin">
           <i class="fa-solid fa-right-to-bracket"></i> Login
         </button>
-        <button type="button" class="auth-tab" id="tabBtnJoin" onclick="switchAuthTab('join')">
+        <button type="button" class="auth-tab" id="tabBtnJoin">
           <i class="fa-solid fa-user-plus"></i> New Joining
         </button>
       </div>
 
-      <!-- TAB 1: LOGIN / AUTO-CONNECT / PREVIEW ID -->
+      <!-- TAB 1: AUTOMATIC WALLET LOGIN + PREVIEW MODE -->
       <div id="authPaneLogin" class="auth-pane active">
-        <button type="button" class="btn-primary-glow full-width" onclick="connectAndLogin()">
+        <button type="button" id="autoLoginBtn" class="btn-primary-glow full-width">
           <i class="fa-solid fa-wallet"></i> Automatic Wallet Login
         </button>
-        <p class="auth-hint">MetaMask, Trust Wallet ya TokenPocket (Polygon Network) se 1-click login karein.</p>
+        <p class="auth-hint">Connected wallet registered hone par seedha Dashboard khulega; naya wallet hone par Joining open hogi.</p>
 
-        <div class="auth-divider"><span>OR VIEW ACCOUNT</span></div>
+        <div class="auth-divider"><span>OR PREVIEW ANY ACCOUNT</span></div>
 
         <div class="input-group">
-          <label for="previewIdInput">Enter User ID or Wallet Address</label>
-          <input type="text" id="previewIdInput" class="form-input" placeholder="e.g. 1001 or 0x..." autocomplete="off" />
+          <label for="previewAddressInput">Enter Wallet Address (0x...)</label>
+          <input type="text" id="previewAddressInput" class="form-input" placeholder="0x... wallet address dalein" autocomplete="off" />
         </div>
-        <button type="button" class="btn-outline-cyan full-width" onclick="previewByIdOrWallet()">
-          <i class="fa-solid fa-eye"></i> Preview Dashboard (View Mode)
-        </button>
-
-        <button type="button" class="btn-ghost-demo full-width" onclick="enterDemoPreview()">
-          <i class="fa-solid fa-wand-magic-sparkles"></i> Open Demo Design Preview
+        <button type="button" id="previewAccountBtn" class="btn-outline-cyan full-width">
+          <i class="fa-solid fa-eye"></i> Preview Live Account (View Mode)
         </button>
       </div>
 
-      <!-- TAB 2: JOINING (OLD FLOW KEPT, NEW PLAN 200 POL + USERNAME) -->
+      <!-- TAB 2: NEW JOINING (200 POL — EXACT CONTRACT FLOW) -->
       <div id="authPaneJoin" class="auth-pane">
         <div class="join-price-banner">
           <div>
             <span class="jp-label">Activation Package</span>
-            <strong class="jp-val">200 POL</strong>
+            <strong class="jp-val" id="joinAmountLabel">200 POL</strong>
           </div>
           <span class="jp-badge">5x Cap = 1,000 POL</span>
         </div>
 
-        <div class="input-group">
-          <label for="joinSponsorInput">Sponsor ID / Upline Address</label>
-          <input type="text" id="joinSponsorInput" class="form-input" placeholder="Sponsor ID ya 0x... address dalein" autocomplete="off" />
+        <div class="wallet-status-box">
+          <div class="ws-row">
+            <span>Wallet</span>
+            <strong id="regWalletAddr">Not Connected</strong>
+          </div>
+          <div class="ws-row">
+            <span>Balance</span>
+            <strong id="regWalletBal">-- POL</strong>
+          </div>
         </div>
 
         <div class="input-group">
-          <label for="joinUsernameInput">Choose Username</label>
-          <input type="text" id="joinUsernameInput" class="form-input" placeholder="e.g. dk_titan" autocomplete="off" />
+          <label for="regSponsorInput">Sponsor Username or Wallet Address (0x...)</label>
+          <input type="text" id="regSponsorInput" class="form-input" placeholder="Sponsor username ya 0x... address" autocomplete="off" />
         </div>
 
-        <button type="button" class="btn-emerald-glow full-width" onclick="handleNewJoining()">
+        <button type="button" id="registerBtn" class="btn-emerald-glow full-width">
           <i class="fa-solid fa-bolt"></i> Register &amp; Activate (200 POL)
         </button>
-        <p class="auth-hint">Wallet connect hokar Polygon Mainnet par 200 POL smart contract transaction confirm hoga.</p>
+        <p class="auth-hint">Registration ke baad aap Dashboard se apna 1-time Custom Username bhi set kar sakte hain.</p>
       </div>
 
       <div class="auth-footer">
-        <span class="contract-pill" onclick="copyText(CONTRACT_ADDRESS, 'Contract address copied!')">
-          <i class="fa-solid fa-shield-halved"></i> Contract: 0xa45D...145f <i class="fa-regular fa-copy"></i>
-        </span>
+        <button type="button" id="authCopyContractBtn" class="contract-pill">
+          <i class="fa-solid fa-shield-halved"></i>
+          <span id="authContractShort">0xa45D...145f</span>
+          <i class="fa-regular fa-copy"></i>
+        </button>
       </div>
     </div>
   </div>
@@ -99,80 +126,98 @@
     <!-- STICKY TOP HEADER -->
     <header class="top-header">
       <div class="header-left">
-        <button type="button" class="menu-toggle-btn" onclick="toggleSideMenu()" aria-label="Open Menu">
+        <button type="button" id="menuToggleBtn" class="menu-toggle-btn" aria-label="Open Menu">
           <i class="fa-solid fa-bars"></i>
         </button>
-        <div class="brand-wrap" onclick="openSection('viewDashboard', 'nav-dashboard')">
-          <span class="brand-dot"></span>
-          <span class="brand-text">POLTITAN <small>ONLINE</small></span>
+        <div class="brand-wrap" id="brandHomeBtn">
+          <span id="networkDot" class="brand-dot"></span>
+          <div>
+            <span class="brand-text">POLTITAN <small>ONLINE</small></span>
+            <div id="rpcStatusBadge" class="hdr-sub-status">Live · Polygon</div>
+          </div>
         </div>
       </div>
 
       <div class="header-right">
-        <span id="headerWalletBadge" class="wallet-pill" onclick="openSection('viewDashboard', 'nav-dashboard')">
+        <button type="button" id="connectBtn" class="wallet-pill">
           <i class="fa-solid fa-circle-check"></i> <span id="hdrShortAddr">0x0000...0000</span>
-        </span>
-        <button type="button" class="icon-btn" onclick="refreshAllData()" title="Refresh Data">
+        </button>
+        <button type="button" id="refreshBtn" class="icon-btn" title="Refresh Live Data">
           <i class="fa-solid fa-rotate"></i>
         </button>
       </div>
     </header>
 
-    <!-- SIDE MENU BACKDROP & DRAWER (MAXIMUM CHEEZEIN MENU MEIN) -->
-    <div id="menuBackdrop" class="menu-backdrop" onclick="toggleSideMenu()"></div>
+    <!-- ALERT BANNERS -->
+    <div id="wrongNetworkBanner" class="top-alert danger hidden">
+      <span><i class="fa-solid fa-triangle-exclamation"></i> Wrong Network (<span id="networkLabel">Unknown</span>). Switch to Polygon (137).</span>
+      <button type="button" id="switchNetworkBtn" class="btn-mini-danger">Switch Network</button>
+    </div>
+
+    <div id="shortfallPublicBanner" class="top-alert warn hidden">
+      <span><i class="fa-solid fa-bell"></i> Solvency Firewall Active — Live Shortfall: <strong id="bannerShortfallAmount">0 POL</strong></span>
+    </div>
+
+    <div id="viewOnlyBanner" class="top-alert info hidden">
+      <span><i class="fa-solid fa-eye"></i> View-Only Mode — Transactions karne ke liye apne wallet se Login karein.</span>
+      <button type="button" id="exitViewOnlyBtn" class="btn-mini-cyan">Login Wallet</button>
+    </div>
+
+    <!-- SIDE MENU BACKDROP & SLIDE-OUT DRAWER -->
+    <div id="menuBackdrop" class="menu-backdrop"></div>
     <aside id="sideMenu" class="side-menu">
       <div class="side-menu-top">
         <div class="drawer-brand">
           <div class="drawer-avatar"><i class="fa-solid fa-gem"></i></div>
           <div>
-            <h3 id="menuUsername">@TitanUser</h3>
-            <p id="menuUserId">ID #1001 • Polygon</p>
+            <h3 id="menuUsername">User</h3>
+            <p id="menuUserId">ID #-- • Polygon</p>
           </div>
         </div>
-        <button type="button" class="close-drawer-btn" onclick="toggleSideMenu()">
+        <button type="button" id="closeDrawerBtn" class="close-drawer-btn" aria-label="Close Menu">
           <i class="fa-solid fa-xmark"></i>
         </button>
       </div>
 
       <div class="drawer-mode-strip" id="drawerModeStrip">
-        <i class="fa-solid fa-signal"></i> Connected • Live Mode
+        <i class="fa-solid fa-wallet"></i> <span id="walletBalChip">Wallet: -- POL</span>
       </div>
 
-      <nav class="drawer-nav">
-        <div class="nav-group-label">Main</div>
-        <button type="button" class="menu-item active" id="nav-dashboard" onclick="openSection('viewDashboard', 'nav-dashboard')">
+      <nav class="drawer-nav" id="sideNavList">
+        <div class="nav-group-label">Account</div>
+        <button type="button" class="menu-item active" data-view="viewDashboard">
           <i class="fa-solid fa-gauge-high"></i> <span>Dashboard</span>
         </button>
-        <button type="button" class="menu-item" id="nav-join" onclick="openSection('viewJoinTopup', 'nav-join')">
-          <i class="fa-solid fa-rocket"></i> <span>Join / Re-Topup (200 POL)</span>
-        </button>
-        <button type="button" class="menu-item" id="nav-withdraw" onclick="openSection('viewWithdraw', 'nav-withdraw')">
+        <button type="button" class="menu-item" data-view="viewWithdraw">
           <i class="fa-solid fa-wallet"></i> <span>Withdraw &amp; Earnings</span>
         </button>
+        <button type="button" class="menu-item" data-view="viewRetopup">
+          <i class="fa-solid fa-rocket"></i> <span>Re-Topup &amp; Repurchase</span>
+        </button>
 
-        <div class="nav-group-label">Plan &amp; Pools</div>
-        <button type="button" class="menu-item" id="nav-levels" onclick="openSection('viewTitanLevels', 'nav-levels')">
-          <i class="fa-solid fa-layer-group"></i> <span>Titan Levels (50-Day)</span>
+        <div class="nav-group-label">Team &amp; Pools</div>
+        <button type="button" class="menu-item" data-view="viewTitanLevels">
+          <i class="fa-solid fa-layer-group"></i> <span>Titan Levels (L2–L11)</span>
         </button>
-        <button type="button" class="menu-item" id="nav-nft" onclick="openSection('viewNftPool', 'nav-nft')">
-          <i class="fa-solid fa-crown"></i> <span>NFT Pool &amp; Claims</span>
-        </button>
-        <button type="button" class="menu-item" id="nav-team" onclick="openSection('viewDirectTeam', 'nav-team')">
+        <button type="button" class="menu-item" data-view="viewDirectTeam">
           <i class="fa-solid fa-users"></i> <span>Direct Team &amp; Referral</span>
         </button>
-
-        <div class="nav-group-label">Protocol &amp; Controls</div>
-        <button type="button" class="menu-item" id="nav-contract" onclick="openSection('viewContractInfo', 'nav-contract')">
-          <i class="fa-solid fa-shield-halved"></i> <span>Contract &amp; 90-Day Shield</span>
+        <button type="button" class="menu-item" data-view="viewNftPool">
+          <i class="fa-solid fa-crown"></i> <span>NFT Pool &amp; Claims</span>
         </button>
-        <button type="button" class="menu-item" id="nav-creator" onclick="openSection('viewCreatorVault', 'nav-creator')">
+
+        <div class="nav-group-label">Protocol</div>
+        <button type="button" class="menu-item" data-view="viewProtocol">
+          <i class="fa-solid fa-shield-halved"></i> <span>Protocol &amp; Contract Stats</span>
+        </button>
+        <button type="button" class="menu-item hidden" id="creatorTabBtn" data-view="viewCreator">
           <i class="fa-solid fa-vault"></i> <span>Creator Vault Controls</span>
         </button>
       </nav>
 
       <div class="drawer-footer">
-        <button type="button" class="menu-item logout-item" onclick="logoutUser()">
-          <i class="fa-solid fa-right-from-bracket"></i> <span>Logout / Switch Wallet</span>
+        <button type="button" id="logoutBtn" class="menu-item logout-item">
+          <i class="fa-solid fa-right-from-bracket"></i> <span>Logout / Switch Account</span>
         </button>
       </div>
     </aside>
@@ -181,18 +226,21 @@
     <main class="main-container">
 
       <!-- =====================================================
-           VIEW 1: CLEAN DASHBOARD (ESSENTIALS ONLY)
+           VIEW 1: CLEAN DASHBOARD
            ===================================================== -->
       <section id="viewDashboard" class="app-view active">
         <!-- Hero Profile Card -->
         <div class="hero-card">
           <div class="hero-top">
             <div>
-              <span class="status-chip" id="dashStatusChip"><i class="fa-solid fa-circle"></i> Active Member</span>
-              <h2 class="hero-username" id="uUsername">@TitanUser</h2>
-              <p class="hero-meta">User ID: <strong id="uUserId">#1001</strong> • Wallet: <span id="uWalletShort">0x0000...0000</span></p>
+              <span id="uStatusBadge" class="status-badge badge-green">Active</span>
+              <h2 class="hero-username" id="uUsername">--</h2>
+              <p class="hero-meta">
+                ID: <strong>#<span id="uUserId">--</span></strong> • Sponsor: <strong id="uSponsor">--</strong>
+              </p>
+              <p class="hero-wallet-mono" id="uWalletShort">0x0000...0000</p>
             </div>
-            <button type="button" class="btn-chip-cyan" onclick="toggleSideMenu()">
+            <button type="button" id="dashOpenMenuBtn" class="btn-chip-cyan">
               <i class="fa-solid fa-bars"></i> Menu
             </button>
           </div>
@@ -200,111 +248,125 @@
           <!-- 5x Cap Progress Bar -->
           <div class="cap-box">
             <div class="cap-header">
-              <span>5x Earning Cap Progress</span>
-              <strong><span id="uEarnedGross">0.00</span> / <span id="uCapMax">1,000.00</span> POL</strong>
+              <span>5x Earning Cap (<strong id="uCapPercent">0.0%</strong>)</span>
+              <strong><span id="uEarnedGross">0 POL</span> / <span id="uMaxCap">0 POL</span></strong>
             </div>
             <div class="progress-track">
-              <div id="capProgressFill" class="progress-fill" style="width: 0%;"></div>
+              <div id="uCapBar" class="progress-fill" style="width: 0%;"></div>
+            </div>
+            <div class="cap-sub-row">
+              <span>Remaining Cap: <strong id="uRemainingCap">0 POL</strong></span>
+              <span>UTC Cutoff: <strong id="utcCutoffTimer">--:--:--</strong></span>
             </div>
           </div>
 
           <!-- Primary Quick Actions -->
           <div class="quick-actions-row">
-            <button type="button" class="btn-emerald-glow" onclick="openSection('viewWithdraw', 'nav-withdraw')">
-              <i class="fa-solid fa-arrow-down-to-line"></i> Withdraw
+            <button type="button" class="btn-emerald-glow" data-jump="viewWithdraw">
+              <i class="fa-solid fa-hand-holding-dollar"></i> Withdraw
             </button>
-            <button type="button" class="btn-primary-glow" onclick="openSection('viewJoinTopup', 'nav-join')">
+            <button type="button" class="btn-primary-glow" data-jump="viewRetopup">
               <i class="fa-solid fa-plus"></i> Re-Topup
             </button>
           </div>
         </div>
 
-        <!-- 4 Core KPI Cards -->
-        <div class="kpi-grid">
-          <div class="kpi-card" onclick="openSection('viewWithdraw', 'nav-withdraw')">
-            <div class="kpi-icon cyan"><i class="fa-solid fa-coins"></i></div>
-            <span class="kpi-label">Claimable Net</span>
-            <strong class="kpi-val" id="dashNetClaimable">0.00 POL</strong>
-            <span class="kpi-sub">Tap to withdraw</span>
+        <!-- FAILED TRANSFER RESCUE ALERT (ONLY IF > 0) -->
+        <div id="failedTransferBox" class="glass-card alert-card hidden">
+          <div class="card-head">
+            <h3><i class="fa-solid fa-life-ring"></i> Recoverable Failed Transfer</h3>
+            <strong id="uFailedBal" class="txt-danger">0 POL</strong>
           </div>
-
-          <div class="kpi-card" onclick="openSection('viewDirectTeam', 'nav-team')">
-            <div class="kpi-icon emerald"><i class="fa-solid fa-user-group"></i></div>
-            <span class="kpi-label">Direct Partners</span>
-            <strong class="kpi-val" id="uDirectCount">0</strong>
-            <span class="kpi-sub">Tap for referral link</span>
-          </div>
-
-          <div class="kpi-card" onclick="openSection('viewTitanLevels', 'nav-levels')">
-            <div class="kpi-icon sky"><i class="fa-solid fa-ranking-star"></i></div>
-            <span class="kpi-label">Titan Level</span>
-            <strong class="kpi-val" id="uTitanLevel">Level 1</strong>
-            <span class="kpi-sub">50-Day Window</span>
-          </div>
-
-          <div class="kpi-card" onclick="openSection('viewNftPool', 'nav-nft')">
-            <div class="kpi-icon teal"><i class="fa-solid fa-crown"></i></div>
-            <span class="kpi-label">NFT Claimable</span>
-            <strong class="kpi-val" id="dashNftShort">0.00 POL</strong>
-            <span class="kpi-sub">Tap to open NFT Pool</span>
-          </div>
+          <p class="muted-text">Aapke pichhle failed transfer ka balance contract mein safe hai — neeche tap karke claim karein.</p>
+          <button type="button" id="claimFailedBtn" class="btn-emerald-glow full-width">Claim Failed Transfer</button>
         </div>
 
-        <!-- Compact Referral Link Card -->
-        <div class="glass-card">
+        <!-- 1-TIME CUSTOM USERNAME SETUP (ONLY IF NOT SET) -->
+        <div id="customUsernameBox" class="glass-card hidden">
           <div class="card-head">
-            <h3><i class="fa-solid fa-link"></i> Quick Referral Link</h3>
-            <span class="mini-badge">Instant Share</span>
+            <h3><i class="fa-solid fa-id-badge"></i> Set 1-Time Custom Username</h3>
+            <span class="mini-badge">Permanent</span>
           </div>
+          <p class="muted-text">4–20 letters/numbers (bina space). Ek baar save hone ke baad yeh aapka referral link username ban jayega.</p>
           <div class="copy-row">
-            <input type="text" id="quickRefLink" class="form-input" readonly value="https://poltitan.online/?ref=1001" />
-            <button type="button" class="btn-copy" onclick="copyInput('quickRefLink', 'Referral link copied!')">
-              <i class="fa-regular fa-copy"></i> Copy
-            </button>
+            <input type="text" id="newUsernameInput" class="form-input" placeholder="e.g. dktitan01" autocomplete="off" />
+            <button type="button" id="checkUsernameBtn" class="btn-outline-cyan" style="white-space:nowrap;">Check</button>
           </div>
-        </div>
-      </section>
-
-      <!-- =====================================================
-           VIEW 2: JOIN / RE-TOPUP (200 POL)
-           ===================================================== -->
-      <section id="viewJoinTopup" class="app-view">
-        <div class="glass-card">
-          <div class="card-head">
-            <h3><i class="fa-solid fa-rocket"></i> Activate / Flexible Re-Topup</h3>
-            <span class="mini-badge emerald">200 POL Base</span>
-          </div>
-          <p class="muted-text">Apna 5x earning cap reset karne ya extra package activate karne ke liye flexible re-topup karein.</p>
-
-          <div class="info-list">
-            <div class="info-row"><span>Minimum Activation</span><strong>200 POL</strong></div>
-            <div class="info-row"><span>Earning Cap Multiplier</span><strong>5x (1,000 POL)</strong></div>
-            <div class="info-row"><span>Network</span><strong>Polygon Mainnet (POL)</strong></div>
-          </div>
-
-          <div class="input-group" style="margin-top:16px;">
-            <label for="retopupAmountInput">Re-Topup Amount (POL)</label>
-            <input type="number" id="retopupAmountInput" class="form-input" value="200" min="200" step="50" />
-          </div>
-
-          <button type="button" class="btn-emerald-glow full-width" onclick="handleReTopup()">
-            <i class="fa-solid fa-bolt"></i> Confirm Re-Topup Transaction
+          <div id="usernameStatusMsg" class="helper-text"></div>
+          <button type="button" id="setUsernameBtn" class="btn-primary-glow full-width" style="margin-top:10px;">
+            <i class="fa-solid fa-check"></i> Save Username Permanently
           </button>
         </div>
 
+        <!-- 4 CORE KPI CARDS -->
+        <div class="kpi-grid">
+          <div class="kpi-card" data-jump="viewWithdraw">
+            <div class="kpi-icon emerald"><i class="fa-solid fa-coins"></i></div>
+            <span class="kpi-label">Net Withdraw</span>
+            <strong class="kpi-val" id="uNetWithdraw">0 POL</strong>
+            <span class="kpi-sub">Gross: <span id="uWithdrawableGross">0 POL</span></span>
+          </div>
+
+          <div class="kpi-card" data-jump="viewDirectTeam">
+            <div class="kpi-icon cyan"><i class="fa-solid fa-user-group"></i></div>
+            <span class="kpi-label">Direct Partners</span>
+            <strong class="kpi-val" id="uDirectCount">0</strong>
+            <span class="kpi-sub">Tap for team list</span>
+          </div>
+
+          <div class="kpi-card" data-jump="viewTitanLevels">
+            <div class="kpi-icon sky"><i class="fa-solid fa-ranking-star"></i></div>
+            <span class="kpi-label">Active Titans</span>
+            <strong class="kpi-val"><span id="uQualifiedTitans">0</span> <small class="kpi-small">/ <span id="uUnqualifiedTitans">0</span> UQ</small></strong>
+            <span class="kpi-sub">Qualified / Unqualified</span>
+          </div>
+
+          <div class="kpi-card" data-jump="viewRetopup">
+            <div class="kpi-icon teal"><i class="fa-solid fa-rotate"></i></div>
+            <span class="kpi-label">Repurchase Bal</span>
+            <strong class="kpi-val" id="uRepurchaseBal">0 POL</strong>
+            <span class="kpi-sub">Re-topup / Transfer</span>
+          </div>
+        </div>
+
+        <!-- LIVE EARNING BREAKDOWN MINI STRIP -->
         <div class="glass-card">
           <div class="card-head">
-            <h3><i class="fa-solid fa-id-badge"></i> Update Manual Username</h3>
+            <h3><i class="fa-solid fa-chart-line"></i> Live Earning Balances</h3>
+            <button type="button" class="mini-badge clickable-badge" data-jump="viewWithdraw">Withdraw →</button>
+          </div>
+          <div class="info-list">
+            <div class="info-row"><span>Hold Balance</span><strong id="uHoldBal">0 POL</strong></div>
+            <div class="info-row"><span>Live Pending Daily</span><strong id="uPendingDaily" class="txt-cyan">0 POL</strong></div>
+            <div class="info-row"><span>Pending Royalty</span><strong id="uPendingRoyalty" class="txt-emerald">0 POL</strong></div>
+          </div>
+        </div>
+
+        <!-- QUICK REFERRAL LINK CARD -->
+        <div class="glass-card">
+          <div class="card-head">
+            <h3><i class="fa-solid fa-link"></i> Your Referral Link</h3>
+            <span class="mini-badge emerald">Live Link</span>
           </div>
           <div class="copy-row">
-            <input type="text" id="updateUsernameInput" class="form-input" placeholder="Enter new username" />
-            <button type="button" class="btn-copy" onclick="handleUpdateUsername()">Save</button>
+            <input type="text" id="uRefLinkInput" class="form-input mono-input" readonly value="" />
+            <button type="button" id="copyRefBtn" class="btn-copy">
+              <i class="fa-regular fa-copy"></i> Copy
+            </button>
+          </div>
+          <div class="ref-actions-row">
+            <button type="button" id="copyWalletRefBtn" class="btn-outline-cyan">
+              <i class="fa-solid fa-wallet"></i> Copy 0x Address Link
+            </button>
+            <a id="waShareBtn" class="btn-wa" href="#" target="_blank" rel="noopener">
+              <i class="fa-brands fa-whatsapp"></i> WhatsApp
+            </a>
           </div>
         </div>
       </section>
 
       <!-- =====================================================
-           VIEW 3: WITHDRAW & EARNINGS
+           VIEW 2: WITHDRAW & EARNINGS + BATCH SYNC
            ===================================================== -->
       <section id="viewWithdraw" class="app-view">
         <div class="glass-card">
@@ -315,103 +377,157 @@
 
           <div class="split-stats">
             <div class="split-box">
-              <span>Gross Available</span>
-              <strong id="wGross">0.00 POL</strong>
+              <span>Withdrawable Gross</span>
+              <strong id="wGross">0 POL</strong>
             </div>
             <div class="split-box highlight">
-              <span>Net Payable to Wallet</span>
-              <strong id="wNet">0.00 POL</strong>
+              <span>Net to Wallet</span>
+              <strong id="wNet">0 POL</strong>
             </div>
           </div>
 
           <div class="info-list" style="margin-bottom:16px;">
-            <div class="info-row"><span>Total Earned (Lifetime)</span><strong id="wTotalLifetime">0.00 POL</strong></div>
-            <div class="info-row"><span>Remaining 5x Cap</span><strong id="wCapRemaining">1,000.00 POL</strong></div>
-            <div class="info-row"><span>Solvency Firewall Status</span><strong class="txt-emerald">Healthy (Active)</strong></div>
+            <div class="info-row"><span>Hold Balance</span><strong id="wHoldBal">0 POL</strong></div>
+            <div class="info-row"><span>Live Pending Daily</span><strong id="wPendingDaily">0 POL</strong></div>
+            <div class="info-row"><span>Pending Royalty</span><strong id="wPendingRoyalty">0 POL</strong></div>
           </div>
 
-          <button type="button" class="btn-primary-glow full-width" onclick="handleWithdraw()">
+          <button type="button" id="withdrawBtn" class="btn-emerald-glow full-width">
             <i class="fa-solid fa-hand-holding-dollar"></i> Withdraw Available POL
           </button>
         </div>
-      </section>
 
-      <!-- =====================================================
-           VIEW 4: TITAN LEVELS (50-DAY MATRIX)
-           ===================================================== -->
-      <section id="viewTitanLevels" class="app-view">
         <div class="glass-card">
           <div class="card-head">
-            <h3><i class="fa-solid fa-layer-group"></i> 10-Level Titan Progression</h3>
-            <span class="mini-badge">50-Day Cycle</span>
+            <h3><i class="fa-solid fa-arrows-rotate"></i> Batch Sync Account</h3>
+            <span class="mini-badge">Gas Optimizer</span>
           </div>
-          <p class="muted-text">Har level unlock status aur 50-day Titan window progress yahan track hota hai.</p>
-
-          <div id="titanLevelsList" class="levels-grid"></div>
+          <p class="muted-text">Agar account lambe samay baad sync kar rahe hain, to daily accruals ko batches mein sync karein (1–365 days).</p>
+          <div class="copy-row">
+            <input type="number" id="syncDaysInput" class="form-input" value="30" min="1" max="365" />
+            <button type="button" id="syncAccountBtn" class="btn-primary-glow" style="white-space:nowrap;">Sync Days</button>
+          </div>
         </div>
       </section>
 
       <!-- =====================================================
-           VIEW 5: NFT POOL & CLAIMS
+           VIEW 3: RE-TOPUP & REPURCHASE TRANSFER
            ===================================================== -->
-      <section id="viewNftPool" class="app-view">
+      <section id="viewRetopup" class="app-view">
         <div class="glass-card">
           <div class="card-head">
-            <h3><i class="fa-solid fa-crown"></i> NFT Reward Pool</h3>
-            <span class="mini-badge emerald">Pool Active</span>
+            <h3><i class="fa-solid fa-rocket"></i> Flexible Re-Topup</h3>
+            <span class="mini-badge emerald">Expand 5x Cap</span>
+          </div>
+          <p class="muted-text">Available Repurchase Balance: <strong id="retopupMaxRep" class="txt-cyan">0</strong> POL. Aap Repurchase + Fresh POL mix karke Re-Topup kar sakte hain.</p>
+
+          <div class="input-group">
+            <label for="retopupTotalInput">Total Re-Topup Amount (POL)</label>
+            <input type="number" id="retopupTotalInput" class="form-input" value="200" min="1" step="any" />
+          </div>
+
+          <div class="input-group">
+            <div class="label-between">
+              <label for="retopupUseRepInput">Use Repurchase Balance (POL)</label>
+              <button type="button" id="retopupMaxBtn" class="btn-text-cyan">Use Max</button>
+            </div>
+            <input type="number" id="retopupUseRepInput" class="form-input" value="0" min="0" step="any" />
+            <input type="range" id="retopupSlider" class="range-slider" min="0" max="0" step="0.01" value="0" />
           </div>
 
           <div class="split-stats">
             <div class="split-box">
-              <span>Total NFT Pool</span>
-              <strong id="nftPoolBalance">0.00 POL</strong>
+              <span>From Repurchase</span>
+              <strong id="rtSummaryRep">0.0000 POL</strong>
             </div>
             <div class="split-box highlight">
-              <span>Your Claimable Share</span>
-              <strong id="nftClaimableText">0.00 POL</strong>
+              <span>Fresh Wallet POL</span>
+              <strong id="rtSummaryFresh">200.0000 POL</strong>
             </div>
           </div>
 
-          <button type="button" class="btn-emerald-glow full-width" style="margin-top:14px;" onclick="handleClaimNft()">
-            <i class="fa-solid fa-gift"></i> Claim NFT Pool Reward
+          <button type="button" id="retopupBtn" class="btn-emerald-glow full-width">
+            <i class="fa-solid fa-bolt"></i> Confirm Re-Topup
+          </button>
+        </div>
+
+        <div class="glass-card">
+          <div class="card-head">
+            <h3><i class="fa-solid fa-paper-plane"></i> Transfer Repurchase POL</h3>
+            <span class="mini-badge">Avail: <span id="trAvailRep">0</span> POL</span>
+          </div>
+
+          <div class="input-group">
+            <label for="trRecipientInput">Recipient Username or Address (0x...)</label>
+            <input type="text" id="trRecipientInput" class="form-input" placeholder="Username ya 0x... wallet address" autocomplete="off" />
+          </div>
+
+          <div class="input-group">
+            <div class="label-between">
+              <label for="trAmountInput">Amount (POL)</label>
+              <button type="button" id="trMaxBtn" class="btn-text-cyan">Max</button>
+            </div>
+            <input type="number" id="trAmountInput" class="form-input" placeholder="0.00" min="0" step="any" />
+          </div>
+
+          <button type="button" id="transferRepBtn" class="btn-primary-glow full-width">
+            <i class="fa-solid fa-share"></i> Transfer Repurchase POL
           </button>
         </div>
       </section>
 
       <!-- =====================================================
-           VIEW 6: DIRECT TEAM & REFERRAL
+           VIEW 4: TITAN LEVELS (L2 - L11)
+           ===================================================== -->
+      <section id="viewTitanLevels" class="app-view">
+        <div class="glass-card">
+          <div class="card-head">
+            <h3><i class="fa-solid fa-layer-group"></i> Active Titans by Level (L2–L11)</h3>
+            <span class="mini-badge emerald">Total: <span id="totalTitansBadge">0</span></span>
+          </div>
+          <p class="muted-text">50-day Titan window ke andar aapke Level 2 se Level 11 tak ke live active Titans count:</p>
+          <div id="titansLevelsGrid" class="levels-grid"></div>
+        </div>
+      </section>
+
+      <!-- =====================================================
+           VIEW 5: DIRECT TEAM & REFERRAL
            ===================================================== -->
       <section id="viewDirectTeam" class="app-view">
         <div class="glass-card">
           <div class="card-head">
-            <h3><i class="fa-solid fa-share-nodes"></i> Your Referral Link</h3>
+            <h3><i class="fa-solid fa-share-nodes"></i> Share Your Referral Link</h3>
           </div>
           <div class="copy-row">
-            <input type="text" id="teamRefLink" class="form-input" readonly value="https://poltitan.online/?ref=1001" />
-            <button type="button" class="btn-copy" onclick="copyInput('teamRefLink', 'Referral link copied!')">Copy</button>
+            <input type="text" id="teamRefLinkInput" class="form-input mono-input" readonly value="" />
+            <button type="button" id="teamCopyRefBtn" class="btn-copy">Copy</button>
           </div>
-          <button type="button" class="btn-outline-cyan full-width" style="margin-top:10px;" onclick="shareOnWhatsApp()">
-            <i class="fa-brands fa-whatsapp"></i> Share Link on WhatsApp
-          </button>
+          <div class="ref-actions-row">
+            <button type="button" id="teamCopyWalletRefBtn" class="btn-outline-cyan">
+              <i class="fa-solid fa-wallet"></i> Copy 0x Link
+            </button>
+            <a id="teamWaShareBtn" class="btn-wa" href="#" target="_blank" rel="noopener">
+              <i class="fa-brands fa-whatsapp"></i> WhatsApp
+            </a>
+          </div>
         </div>
 
         <div class="glass-card">
           <div class="card-head">
-            <h3><i class="fa-solid fa-users"></i> Direct Partners List</h3>
-            <span class="mini-badge" id="directBadgeCount">0 Directs</span>
+            <h3><i class="fa-solid fa-users"></i> Direct Referrals</h3>
+            <span class="mini-badge"><span id="directListCount">0</span> Directs</span>
           </div>
           <div class="table-wrap">
             <table class="data-table">
               <thead>
                 <tr>
-                  <th>ID</th>
-                  <th>Username</th>
-                  <th>Wallet</th>
-                  <th>Status</th>
+                  <th>#</th>
+                  <th>Wallet Address</th>
+                  <th>Explorer</th>
                 </tr>
               </thead>
-              <tbody id="directsTableBody">
-                <tr><td colspan="4" class="empty-cell">No direct partners loaded yet.</td></tr>
+              <tbody id="directReferralsBody">
+                <tr><td colspan="3" class="empty-cell">No direct referrals yet.</td></tr>
               </tbody>
             </table>
           </div>
@@ -419,57 +535,137 @@
       </section>
 
       <!-- =====================================================
-           VIEW 7: CONTRACT & 90-DAY SHIELD
+           VIEW 6: NFT POOL & CLAIMS
            ===================================================== -->
-      <section id="viewContractInfo" class="app-view">
+      <section id="viewNftPool" class="app-view">
         <div class="glass-card">
           <div class="card-head">
-            <h3><i class="fa-solid fa-shield-halved"></i> Smart Contract &amp; 90-Day Shield</h3>
-            <span class="mini-badge emerald">Verified Polygon</span>
+            <h3><i class="fa-solid fa-crown"></i> NFT Reward Pool</h3>
+            <span id="nftEligibilityBadge" class="status-badge badge-gold">Checking...</span>
+          </div>
+
+          <div class="split-stats">
+            <div class="split-box">
+              <span>NFT Frozen Share</span>
+              <strong id="nftFrozenText">0 POL</strong>
+            </div>
+            <div class="split-box highlight">
+              <span>Claimable Now</span>
+              <strong id="nftClaimableText">0 POL</strong>
+            </div>
+          </div>
+
+          <div class="info-list" style="margin-bottom:16px;">
+            <div class="info-row"><span>Claim Status</span><strong id="nftClaimedText">--</strong></div>
+            <div class="info-row"><span>Unlock Countdown</span><strong id="nftCountdownText" class="txt-cyan">--</strong></div>
+            <div class="info-row"><span>Global NFT Pool Balance</span><strong id="nftGlobalPoolMirror">0 POL</strong></div>
+            <div class="info-row"><span>Eligible NFT Users</span><strong id="nftGlobalUsersMirror">0</strong></div>
+          </div>
+
+          <button type="button" id="claimNftBtn" class="btn-emerald-glow full-width" disabled>
+            <i class="fa-solid fa-gift"></i> Claim NFT Fund
+          </button>
+        </div>
+      </section>
+
+      <!-- =====================================================
+           VIEW 7: PROTOCOL & CONTRACT OVERVIEW
+           ===================================================== -->
+      <section id="viewProtocol" class="app-view">
+        <div class="glass-card">
+          <div class="card-head">
+            <h3><i class="fa-solid fa-shield-halved"></i> Live Protocol Overview</h3>
+            <span id="protocolDayChip" class="mini-badge emerald">Day: --</span>
           </div>
 
           <div class="info-list">
             <div class="info-row">
-              <span>Contract Address</span>
-              <strong class="mono-link" onclick="copyText(CONTRACT_ADDRESS, 'Contract copied!')">0xa45D...145f <i class="fa-regular fa-copy"></i></strong>
+              <span>Smart Contract</span>
+              <button type="button" id="copyContractBtn" class="mono-link-btn">
+                <span id="ovContractShort">0xa45D...145f</span> <i class="fa-regular fa-copy"></i>
+              </button>
             </div>
-            <div class="info-row"><span>Live Contract Balance</span><strong id="ovContractBal">0.00 POL</strong></div>
+            <div class="info-row"><span>Next UTC Cutoff</span><strong id="ovUtcTimerMirror" class="txt-cyan">--:--:--</strong></div>
             <div class="info-row"><span>Total Registered Users</span><strong id="ovTotalUsers">0</strong></div>
-            <div class="info-row"><span>90-Day Inactivity Sweep</span><strong id="ovInactivityTimer">Protected (Active)</strong></div>
-            <div class="info-row"><span>Security Guard</span><strong class="txt-emerald">Reentrancy + CEI + Solvency</strong></div>
+            <div class="info-row"><span>Contract POL Balance</span><strong id="ovContractBal" class="txt-emerald">0 POL</strong></div>
+            <div class="info-row"><span>Tracked Liabilities</span><strong id="ovLiabilities">0 POL</strong></div>
+            <div class="info-row"><span>Daily Pool Balance</span><strong id="ovDailyPool">0 POL</strong></div>
+            <div class="info-row"><span>Daily Reserved for Claim</span><strong id="ovDailyReserved">0 POL</strong></div>
+            <div class="info-row"><span>Active Qualified Titans</span><strong id="ovQualifiedTitans">0</strong></div>
+            <div class="info-row"><span>Active Unqualified Titans</span><strong id="ovUnqualifiedTitans">0</strong></div>
+            <div class="info-row"><span>NFT Pool Balance</span><strong id="ovNftPool">0 POL</strong></div>
+            <div class="info-row"><span>NFT Eligible Users</span><strong id="ovNftUsers">0</strong></div>
+            <div class="info-row"><span>Total Repurchase Pool</span><strong id="ovRepurchasePool">0 POL</strong></div>
+            <div class="info-row"><span>Total Hold Pool</span><strong id="ovHoldPool">0 POL</strong></div>
           </div>
 
-          <a class="btn-outline-cyan full-width" style="margin-top:16px; text-decoration:none; display:flex; justify-content:center; align-items:center; gap:8px;" href="https://polygonscan.com/address/0xa45Dc132044a85D1d5879943B65f6944Be62145f" target="_blank" rel="noopener">
-            <i class="fa-solid fa-arrow-up-right-from-square"></i> View on PolygonScan
+          <a id="explorerContractLink" class="btn-outline-cyan full-width" style="margin-top:16px; text-decoration:none;" href="https://polygonscan.com/address/0xa45Dc132044a85D1d5879943B65f6944Be62145f" target="_blank" rel="noopener">
+            <i class="fa-solid fa-arrow-up-right-from-square"></i> View Contract on PolygonScan
           </a>
         </div>
       </section>
 
       <!-- =====================================================
-           VIEW 8: CREATOR VAULT CONTROLS
+           VIEW 8: CREATOR VAULT CONTROLS (CREATOR WALLET ONLY)
            ===================================================== -->
-      <section id="viewCreatorVault" class="app-view">
+      <section id="viewCreator" class="app-view">
         <div class="glass-card">
           <div class="card-head">
-            <h3><i class="fa-solid fa-vault"></i> Creator Vault &amp; Refill Status</h3>
-            <span class="mini-badge">Protocol Ops</span>
+            <h3><i class="fa-solid fa-vault"></i> Creator Solvency &amp; Vault Status</h3>
+            <span id="crPayoutsActive" class="status-badge badge-green">ACTIVE</span>
           </div>
 
           <div class="info-list">
-            <div class="info-row"><span>Current Shortfall Status</span><strong id="crShortfall">0.00 POL</strong></div>
-            <div class="info-row"><span>Auto-Recovery Mode</span><strong class="txt-emerald">Enabled</strong></div>
-            <div class="info-row"><span>Vault Access</span><strong>Creator Wallet Only</strong></div>
+            <div class="info-row"><span>Live Shortfall</span><strong id="crShortfall" class="txt-danger">0 POL</strong></div>
+            <div class="info-row"><span>Alert Active</span><strong id="crAlertActive">No</strong></div>
+            <div class="info-row"><span>Contract Cash Balance</span><strong id="crCashBal">0 POL</strong></div>
+            <div class="info-row"><span>Tracked Liabilities</span><strong id="crLiabilities">0 POL</strong></div>
+            <div class="info-row"><span>Est. Daily Outflow</span><strong id="crDailyOutflow">0 POL</strong></div>
+            <div class="info-row"><span>Est. Runway</span><strong id="crRunwayDays">0 days</strong></div>
+            <div class="info-row"><span>Work Restarted After Sweep</span><strong id="crWorkRestarted">No</strong></div>
+            <div class="info-row"><span>Total Creator Refilled</span><strong id="crTotalRefilled">0 POL</strong></div>
+            <div class="info-row"><span>Total Swept Historical</span><strong id="crTotalSwept">0 POL</strong></div>
+            <div class="info-row"><span>Total Auto-Recovered</span><strong id="crAutoRec">0 POL</strong></div>
+            <div class="info-row"><span>Sweep Count</span><strong id="crSweepCount">0</strong></div>
+            <div class="info-row"><span>Next 90-Day Sweep</span><strong id="crSweepCountdown" class="txt-cyan">--</strong></div>
           </div>
+        </div>
 
-          <button type="button" class="btn-outline-cyan full-width" style="margin-top:16px;" onclick="handleCreatorRefill()">
-            <i class="fa-solid fa-arrows-rotate"></i> Check / Trigger Creator Refill
-          </button>
+        <div class="glass-card">
+          <div class="card-head">
+            <h3><i class="fa-solid fa-fill-drip"></i> Refill Shortfall</h3>
+            <button type="button" id="fillExactShortfallBtn" class="btn-text-cyan">Fill Exact Shortfall</button>
+          </div>
+          <div class="copy-row">
+            <input type="number" id="crRefillInput" class="form-input" placeholder="Amount in POL" min="0" step="any" />
+            <button type="button" id="crRefillBtn" class="btn-emerald-glow" style="white-space:nowrap;">Refill</button>
+          </div>
+        </div>
+
+        <div class="glass-card">
+          <div class="card-head">
+            <h3><i class="fa-solid fa-broom"></i> Collect Capped Flashover</h3>
+          </div>
+          <div class="input-group">
+            <label for="crFlashoverInput">Capped Wallet Addresses (comma or newline separated)</label>
+            <textarea id="crFlashoverInput" class="form-input" rows="3" placeholder="0x..., 0x..."></textarea>
+          </div>
+          <button type="button" id="crFlashoverBtn" class="btn-primary-glow full-width">Collect Flashover</button>
+        </div>
+
+        <div class="glass-card">
+          <div class="card-head">
+            <h3><i class="fa-solid fa-clock-rotate-left"></i> 90-Day Inactivity Sweep</h3>
+          </div>
+          <p class="muted-text">Enabled only after 90 continuous days of protocol inactivity.</p>
+          <button type="button" id="crSweepBtn" class="btn-danger-outline full-width" disabled>Execute 90-Day Sweep</button>
         </div>
       </section>
 
     </main>
   </div>
 
-  <script src="ui-app.js"></script>
+  <!-- LIVE MODULE CONTROLLER -->
+  <script type="module" src="./ui-app.js?v=2.1.0"></script>
 </body>
 </html>

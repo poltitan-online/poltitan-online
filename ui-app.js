@@ -1,323 +1,1009 @@
-/* =========================================================
-   POLTITAN ONLINE v2 — UI CONTROLLER & WEB3 BRIDGE (FIXED REF LINK)
-   Contract: 0xa45Dc132044a85D1d5879943B65f6944Be62145f (Polygon)
-   ========================================================= */
+// POL-TITAN Online v2.1 — Live Mainnet dApp Controller (Wired to config.js)
+import { POLTITAN_CONFIG, POLTITAN_ABI } from "./config.js?v=1.0.0";
 
-const CONTRACT_ADDRESS = "0xa45Dc132044a85D1d5879943B65f6944Be62145f";
-const POLYGON_CHAIN_ID_HEX = "0x89"; // 137
-const POLYGON_RPC = "https://polygon-bor-rpc.publicnode.com";
+const ethers = window.ethers;
 
-let currentWallet = null;
-let isDemoMode = false;
-let isViewOnlyMode = false;
+const state = {
+  readProvider: null,
+  readContract: null,
+  browserProvider: null,
+  signer: null,
+  writeContract: null,
+  userAddress: null,
+  viewingAddress: null,
+  isViewOnly: false,
+  chainId: null,
+  isCreator: false,
+  creatorOnChain: POLTITAN_CONFIG.CREATOR_WALLET.toLowerCase(),
+  overview: null,
+  dashboard: null,
+  creatorStatus: null,
+  utcCountdownSec: 0,
+  nftCountdownSec: 0,
+  sweepCountdownSec: 0,
+  timerHandle: null
+};
 
-// Read ?ref= from URL on load & pre-fill Joining Sponsor box
-window.addEventListener("DOMContentLoaded", () => {
-  const params = new URLSearchParams(window.location.search);
-  const ref = params.get("ref");
-  if (ref) {
-    const sponsorField = document.getElementById("joinSponsorInput");
-    if (sponsorField) sponsorField.value = ref;
-    switchAuthTab("join");
+const $ = (id) => document.getElementById(id);
+
+// =========================================================================
+// FORMATTERS & HELPERS
+// =========================================================================
+function fmtPol(weiVal, decimals = 4) {
+  if (weiVal === null || weiVal === undefined) return "0";
+  try {
+    const num = Number(ethers.formatEther(weiVal));
+    if (!Number.isFinite(num) || num === 0) return "0";
+    if (num >= 1000) return num.toLocaleString("en-US", { maximumFractionDigits: 2 });
+    return num.toLocaleString("en-US", { maximumFractionDigits: decimals });
+  } catch {
+    return "0";
   }
-  renderTitanLevels(3);
-  loadPublicContractBalance();
-});
-
-// ---------------- TOAST HELPER ----------------
-function showToast(msg) {
-  const el = document.getElementById("toastBox");
-  if (!el) return;
-  el.textContent = msg;
-  el.classList.add("show");
-  clearTimeout(window.__toastTimer);
-  window.__toastTimer = setTimeout(() => el.classList.remove("show"), 3200);
 }
 
-// ---------------- AUTH TABS (LOGIN / JOINING) ----------------
-window.switchAuthTab = function (tab) {
-  document.getElementById("tabBtnLogin").classList.toggle("active", tab === "login");
-  document.getElementById("tabBtnJoin").classList.toggle("active", tab === "join");
-  document.getElementById("authPaneLogin").classList.toggle("active", tab === "login");
-  document.getElementById("authPaneJoin").classList.toggle("active", tab === "join");
-};
+function shortAddr(addr) {
+  if (!addr || addr === ethers.ZeroAddress) return "None";
+  return `${addr.slice(0, 6)}...${addr.slice(-4)}`;
+}
 
-// ---------------- SIDE MENU CONTROLS ----------------
-window.toggleSideMenu = function () {
-  document.getElementById("sideMenu").classList.toggle("open");
-  document.getElementById("menuBackdrop").classList.toggle("open");
-};
+function fmtDuration(totalSec) {
+  const s = Math.max(0, Math.floor(Number(totalSec) || 0));
+  const days = Math.floor(s / 86400);
+  const hrs = Math.floor((s % 86400) / 3600);
+  const mins = Math.floor((s % 3600) / 60);
+  const secs = s % 60;
+  const pad = (n) => String(n).padStart(2, "0");
+  if (days > 0) return `${days}d ${pad(hrs)}h ${pad(mins)}m`;
+  return `${pad(hrs)}:${pad(mins)}:${pad(secs)}`;
+}
 
-window.openSection = function (viewId, navId) {
-  document.querySelectorAll(".app-view").forEach(v => v.classList.remove("active"));
-  document.querySelectorAll(".menu-item").forEach(m => m.classList.remove("active"));
+function parseError(err) {
+  if (!err) return "Unknown error occurred.";
+  if (err.code === "ACTION_REJECTED" || err.code === 4001) {
+    return "Transaction rejected in wallet.";
+  }
+  const msg = err.shortMessage || err.reason || err.info?.error?.message || err.message || "";
+  if (msg.toLowerCase().includes("insufficient funds")) {
+    return "Insufficient POL balance for value + gas fee.";
+  }
+  if (msg.length > 180) return msg.slice(0, 180) + "...";
+  return msg || "Transaction failed. Please check inputs and try again.";
+}
 
-  const targetView = document.getElementById(viewId);
-  if (targetView) targetView.classList.add("active");
-  const targetNav = document.getElementById(navId);
-  if (targetNav) targetNav.classList.add("active");
+function showToast(message, type = "info", txHash = null) {
+  const container = $("toastContainer");
+  if (!container) return;
+  const el = document.createElement("div");
+  el.className = `toast ${type}`;
+  let html = `<div>${message}</div>`;
+  if (txHash) {
+    html += `<div style="margin-top:4px;"><a href="${POLTITAN_CONFIG.EXPLORER_URL}/tx/${txHash}" target="_blank" rel="noopener">View on PolygonScan ↗</a></div>`;
+  }
+  el.innerHTML = html;
+  container.appendChild(el);
+  setTimeout(() => {
+    el.style.opacity = "0";
+    el.style.transition = "opacity 0.25s ease";
+    setTimeout(() => el.remove(), 260);
+  }, 5500);
+}
 
-  document.getElementById("sideMenu").classList.remove("open");
-  document.getElementById("menuBackdrop").classList.remove("open");
+async function copyText(text, label = "Copied!") {
+  if (!text) return;
+  try {
+    await navigator.clipboard.writeText(text);
+    showToast(label, "success");
+  } catch {
+    const ta = document.createElement("textarea");
+    ta.value = text;
+    document.body.appendChild(ta);
+    ta.select();
+    document.execCommand("copy");
+    ta.remove();
+    showToast(label, "success");
+  }
+}
+
+// =========================================================================
+// AUTH GATE & SIDE MENU NAVIGATION
+// =========================================================================
+function switchAuthTab(tab) {
+  $("tabBtnLogin").classList.toggle("active", tab === "login");
+  $("tabBtnJoin").classList.toggle("active", tab === "join");
+  $("authPaneLogin").classList.toggle("active", tab === "login");
+  $("authPaneJoin").classList.toggle("active", tab === "join");
+}
+
+function toggleSideMenu(forceState = null) {
+  const menu = $("sideMenu");
+  const backdrop = $("menuBackdrop");
+  const willOpen = forceState !== null ? forceState : !menu.classList.contains("open");
+  menu.classList.toggle("open", willOpen);
+  backdrop.classList.toggle("open", willOpen);
+}
+
+function openSection(viewId) {
+  document.querySelectorAll(".app-view").forEach((v) => v.classList.remove("active"));
+  document.querySelectorAll("#sideNavList .menu-item").forEach((m) => {
+    m.classList.toggle("active", m.dataset.view === viewId);
+  });
+  const target = $(viewId);
+  if (target) target.classList.add("active");
+  toggleSideMenu(false);
   window.scrollTo({ top: 0, behavior: "smooth" });
-};
+}
 
-// ---------------- WALLET CONNECTION ----------------
-async function ensurePolygonNetwork() {
-  if (!window.ethereum) throw new Error("MetaMask / Trust Wallet browser me kholen!");
-  const chainId = await window.ethereum.request({ method: "eth_chainId" });
-  if (chainId !== POLYGON_CHAIN_ID_HEX) {
+function showAppShell() {
+  $("authOverlay").classList.add("hidden");
+  $("appShell").classList.remove("hidden");
+  openSection("viewDashboard");
+}
+
+function logoutToGate() {
+  state.isViewOnly = false;
+  state.viewingAddress = null;
+  state.dashboard = null;
+  toggleSideMenu(false);
+  $("appShell").classList.add("hidden");
+  $("authOverlay").classList.remove("hidden");
+  switchAuthTab("login");
+  showToast("Returned to Login screen.", "info");
+}
+
+// =========================================================================
+// REFERRAL PARAM CAPTURE (?ref=...)
+// =========================================================================
+function initReferralParam() {
+  const params = new URLSearchParams(window.location.search);
+  const refFromUrl = (params.get("ref") || "").trim();
+  if (refFromUrl) {
+    localStorage.setItem("poltitan_ref", refFromUrl);
+    switchAuthTab("join");
+  }
+  const savedRef = localStorage.getItem("poltitan_ref") || POLTITAN_CONFIG.DEFAULT_REF_USERNAME;
+  if ($("regSponsorInput") && !$("regSponsorInput").value) {
+    $("regSponsorInput").value = savedRef;
+  }
+  $("joinAmountLabel").textContent = `${POLTITAN_CONFIG.JOIN_AMOUNT_POL} POL`;
+  $("authContractShort").textContent = shortAddr(POLTITAN_CONFIG.CONTRACT_ADDRESS);
+  $("ovContractShort").textContent = shortAddr(POLTITAN_CONFIG.CONTRACT_ADDRESS);
+  $("explorerContractLink").href = `${POLTITAN_CONFIG.EXPLORER_URL}/address/${POLTITAN_CONFIG.CONTRACT_ADDRESS}`;
+}
+
+// =========================================================================
+// READ-ONLY POLYGON RPC & PUBLIC OVERVIEW
+// =========================================================================
+async function initReadProvider() {
+  for (const url of POLTITAN_CONFIG.RPC_URLS) {
     try {
-      await window.ethereum.request({
-        method: "wallet_switchEthereumChain",
-        params: [{ chainId: POLYGON_CHAIN_ID_HEX }]
-      });
-    } catch (err) {
-      if (err.code === 4902) {
+      const provider = new ethers.JsonRpcProvider(url, POLTITAN_CONFIG.CHAIN_ID, { staticNetwork: true });
+      await provider.getBlockNumber();
+      state.readProvider = provider;
+      state.readContract = new ethers.Contract(POLTITAN_CONFIG.CONTRACT_ADDRESS, POLTITAN_ABI, provider);
+      $("authRpcBadge").textContent = "Live · Polygon";
+      $("authRpcBadge").className = "status-badge badge-green";
+      $("rpcStatusBadge").textContent = "Live · Polygon RPC";
+      return true;
+    } catch (e) {
+      console.warn("RPC failed, trying next:", url, e?.message);
+    }
+  }
+  $("authRpcBadge").textContent = "RPC Busy";
+  $("authRpcBadge").className = "status-badge badge-red";
+  $("rpcStatusBadge").textContent = "RPC Offline";
+  return false;
+}
+
+async function loadPublicOverview() {
+  if (!state.readContract) {
+    const ok = await initReadProvider();
+    if (!ok) return;
+  }
+  try {
+    const [ov, day, creatorAddr] = await Promise.all([
+      state.readContract.getContractOverview(),
+      state.readContract.getCurrentDay(),
+      state.readContract.creatorWallet1()
+    ]);
+
+    state.overview = ov;
+    state.creatorOnChain = creatorAddr.toLowerCase();
+    state.utcCountdownSec = Number(ov.nextUtcCutoffSeconds || 0);
+
+    // Auth gate live counters
+    $("authTotalUsers").textContent = ov.totalUsers.toString();
+    $("authContractBal").textContent = fmtPol(ov.contractPolBalance, 2);
+
+    // Protocol overview panel
+    $("protocolDayChip").textContent = `Day: ${day.toString()}`;
+    $("ovTotalUsers").textContent = ov.totalUsers.toString();
+    $("ovContractBal").textContent = `${fmtPol(ov.contractPolBalance)} POL`;
+    $("ovLiabilities").textContent = `${fmtPol(ov.trackedLiabilities)} POL`;
+    $("ovDailyPool").textContent = `${fmtPol(ov.dailyPoolBalance)} POL`;
+    $("ovDailyReserved").textContent = `${fmtPol(ov.dailyReservedForClaim)} POL`;
+    $("ovQualifiedTitans").textContent = ov.activeQualifiedTitans.toString();
+    $("ovUnqualifiedTitans").textContent = ov.activeUnqualifiedTitans.toString();
+    $("ovNftPool").textContent = `${fmtPol(ov.nftPoolBalance)} POL`;
+    $("ovNftUsers").textContent = ov.nftEligibleUsers.toString();
+    $("nftGlobalPoolMirror").textContent = `${fmtPol(ov.nftPoolBalance)} POL`;
+    $("nftGlobalUsersMirror").textContent = ov.nftEligibleUsers.toString();
+    $("ovRepurchasePool").textContent = `${fmtPol(ov.totalRepurchasePool)} POL`;
+    $("ovHoldPool").textContent = `${fmtPol(ov.totalHoldPool)} POL`;
+
+    if (ov.shortfallAlertActive && ov.liveShortfallPol > 0n) {
+      $("bannerShortfallAmount").textContent = `${fmtPol(ov.liveShortfallPol)} POL`;
+      $("shortfallPublicBanner").classList.remove("hidden");
+    } else {
+      $("shortfallPublicBanner").classList.add("hidden");
+    }
+
+    startTickTimer();
+  } catch (err) {
+    console.error("loadPublicOverview error:", err);
+  }
+}
+
+function startTickTimer() {
+  if (state.timerHandle) clearInterval(state.timerHandle);
+  const renderTimers = () => {
+    const utcStr = fmtDuration(state.utcCountdownSec);
+    $("utcCutoffTimer").textContent = utcStr;
+    $("ovUtcTimerMirror").textContent = utcStr;
+
+    if (state.dashboard) {
+      $("nftCountdownText").textContent = state.nftCountdownSec > 0
+        ? fmtDuration(state.nftCountdownSec)
+        : (state.dashboard.nftClaimed ? "Claimed" : (state.dashboard.nftEligible ? "Ready to Claim" : "Not Eligible"));
+    }
+    if (state.creatorStatus) {
+      $("crSweepCountdown").textContent = state.creatorStatus.sweepEligibleNow
+        ? "Eligible Now"
+        : fmtDuration(state.sweepCountdownSec);
+    }
+  };
+  renderTimers();
+  state.timerHandle = setInterval(() => {
+    if (state.utcCountdownSec > 0) state.utcCountdownSec--;
+    if (state.nftCountdownSec > 0) state.nftCountdownSec--;
+    if (state.sweepCountdownSec > 0) state.sweepCountdownSec--;
+    renderTimers();
+  }, 1000);
+}
+
+// =========================================================================
+// WALLET CONNECT, NETWORK SWITCH & PREVIEW MODE
+// =========================================================================
+async function switchToPolygon() {
+  if (!window.ethereum) return;
+  try {
+    await window.ethereum.request({
+      method: "wallet_switchEthereumChain",
+      params: [{ chainId: POLTITAN_CONFIG.CHAIN_ID_HEX }]
+    });
+  } catch (err) {
+    if (err.code === 4902) {
+      try {
         await window.ethereum.request({
           method: "wallet_addEthereumChain",
           params: [{
-            chainId: POLYGON_CHAIN_ID_HEX,
-            chainName: "Polygon Mainnet",
-            nativeCurrency: { name: "POL", symbol: "POL", decimals: 18 },
-            rpcUrls: [POLYGON_RPC],
-            blockExplorerUrls: ["https://polygonscan.com/"]
+            chainId: POLTITAN_CONFIG.CHAIN_ID_HEX,
+            chainName: POLTITAN_CONFIG.NETWORK_NAME,
+            nativeCurrency: POLTITAN_CONFIG.CURRENCY,
+            rpcUrls: POLTITAN_CONFIG.RPC_URLS,
+            blockExplorerUrls: [POLTITAN_CONFIG.EXPLORER_URL]
           }]
         });
-      } else {
-        throw err;
+      } catch (addErr) {
+        showToast(parseError(addErr), "error");
       }
+    } else {
+      showToast(parseError(err), "error");
     }
   }
 }
 
-window.connectAndLogin = async function () {
-  try {
-    await ensurePolygonNetwork();
-    const accounts = await window.ethereum.request({ method: "eth_requestAccounts" });
-    if (!accounts || !accounts.length) throw new Error("No wallet account selected.");
-    currentWallet = accounts[0];
-    isDemoMode = false;
-    isViewOnlyMode = false;
+function updateNetworkUI() {
+  const activeAddr = state.isViewOnly ? state.viewingAddress : state.userAddress;
+  if (activeAddr) {
+    $("hdrShortAddr").textContent = shortAddr(activeAddr);
+  }
+  if (state.userAddress) {
+    $("regWalletAddr").textContent = shortAddr(state.userAddress);
+  }
 
-    enterAppShell({
-      userId: currentWallet.slice(0, 6) + "..." + currentWallet.slice(-4),
-      username: "@ConnectedUser",
-      wallet: currentWallet,
-      modeText: "Connected • Polygon Mainnet",
-      earnedGross: 0,
-      capMax: 1000,
-      netClaimable: 0,
-      directs: 0,
-      titanLevel: 1,
-      nftClaimable: 0
+  if (state.isViewOnly) {
+    $("wrongNetworkBanner").classList.add("hidden");
+    $("authWrongNetBanner").classList.add("hidden");
+    $("viewOnlyBanner").classList.remove("hidden");
+    $("networkDot").classList.remove("warn");
+    return;
+  }
+
+  $("viewOnlyBanner").classList.add("hidden");
+  const rightChain = state.chainId === POLTITAN_CONFIG.CHAIN_ID;
+  if (rightChain) {
+    $("wrongNetworkBanner").classList.add("hidden");
+    $("authWrongNetBanner").classList.add("hidden");
+    $("networkDot").classList.remove("warn");
+    $("networkLabel").textContent = "Polygon (137)";
+  } else if (state.chainId !== null) {
+    $("wrongNetworkBanner").classList.remove("hidden");
+    $("authWrongNetBanner").classList.remove("hidden");
+    $("networkDot").classList.add("warn");
+    $("networkLabel").textContent = `Chain ${state.chainId}`;
+  }
+}
+
+async function connectWallet(silent = false, autoEnter = true) {
+  if (!window.ethereum) {
+    $("walletMobileBanner").classList.remove("hidden");
+    if (!silent) showToast("Please open poltitan.online inside MetaMask or Trust Wallet.", "warn");
+    return false;
+  }
+  try {
+    const accounts = await window.ethereum.request({
+      method: silent ? "eth_accounts" : "eth_requestAccounts"
     });
-    showToast("Wallet connected! Referral link me aapka wallet address set ho gaya hai.");
+    if (!accounts || accounts.length === 0) return false;
+
+    state.browserProvider = new ethers.BrowserProvider(window.ethereum);
+    const network = await state.browserProvider.getNetwork();
+    state.chainId = Number(network.chainId);
+    state.userAddress = ethers.getAddress(accounts[0]);
+    state.viewingAddress = state.userAddress;
+    state.isViewOnly = false;
+
+    updateNetworkUI();
+
+    if (state.chainId !== POLTITAN_CONFIG.CHAIN_ID) {
+      if (!silent) await switchToPolygon();
+      return false;
+    }
+
+    state.signer = await state.browserProvider.getSigner();
+    state.writeContract = new ethers.Contract(POLTITAN_CONFIG.CONTRACT_ADDRESS, POLTITAN_ABI, state.signer);
+
+    if (!state.readContract) {
+      state.readProvider = state.browserProvider;
+      state.readContract = new ethers.Contract(POLTITAN_CONFIG.CONTRACT_ADDRESS, POLTITAN_ABI, state.browserProvider);
+      await loadPublicOverview();
+    }
+
+    // Update wallet POL balance on Join screen too
+    const bal = await state.browserProvider.getBalance(state.userAddress);
+    const balStr = `${fmtPol(bal, 3)} POL`;
+    $("regWalletBal").textContent = balStr;
+    $("walletBalChip").textContent = `Wallet: ${balStr}`;
+
+    if (autoEnter) {
+      await loadAccountDashboard(state.userAddress, false);
+    }
+    return true;
   } catch (err) {
-    showToast(err.message || "Wallet connect failed");
+    if (!silent) showToast(parseError(err), "error");
+    return false;
   }
-};
-
-window.previewByIdOrWallet = function () {
-  const val = (document.getElementById("previewIdInput").value || "").trim();
-  if (!val) {
-    showToast("Please enter a User ID or Wallet Address!");
-    return;
-  }
-  isDemoMode = false;
-  isViewOnlyMode = true;
-  const isAddr = /^0x[a-fA-F0-9]{40}$/.test(val);
-  enterAppShell({
-    userId: isAddr ? val.slice(0, 6) + "..." + val.slice(-4) : "#" + val,
-    username: isAddr ? "@PreviewWallet" : "@User_" + val,
-    wallet: isAddr ? val : "0xa45Dc132044a85D1d5879943B65f6944Be62145f",
-    modeText: "View-Only Mode (Read Only)",
-    earnedGross: 340,
-    capMax: 1000,
-    netClaimable: 65,
-    directs: 4,
-    titanLevel: 3,
-    nftClaimable: 18.5
-  });
-  showToast("Preview Mode opened for " + val);
-};
-
-window.enterDemoPreview = function () {
-  isDemoMode = true;
-  isViewOnlyMode = false;
-  enterAppShell({
-    userId: "#1001",
-    username: "@DK_Titan",
-    wallet: "0x71C8...9A4E",
-    modeText: "Design Preview Mode (Sample Data)",
-    earnedGross: 420,
-    capMax: 1000,
-    netClaimable: 85.5,
-    directs: 6,
-    titanLevel: 4,
-    nftClaimable: 24.0
-  });
-  showToast("Design Preview opened — side menu (☰) check karein!");
-};
-
-function enterAppShell(data) {
-  document.getElementById("authOverlay").classList.add("hidden");
-  document.getElementById("appShell").classList.remove("hidden");
-
-  const shortW = data.wallet.length > 14
-    ? data.wallet.slice(0, 6) + "..." + data.wallet.slice(-4)
-    : data.wallet;
-
-  document.getElementById("hdrShortAddr").textContent = shortW;
-  document.getElementById("uWalletShort").textContent = shortW;
-  document.getElementById("uUserId").textContent = data.userId;
-  document.getElementById("uUsername").textContent = data.username;
-  document.getElementById("menuUsername").textContent = data.username;
-  document.getElementById("menuUserId").textContent = "ID " + data.userId + " • Polygon";
-  document.getElementById("drawerModeStrip").innerHTML = `<i class="fa-solid fa-signal"></i> ${data.modeText}`;
-
-  document.getElementById("uEarnedGross").textContent = data.earnedGross.toFixed(2);
-  document.getElementById("uCapMax").textContent = data.capMax.toFixed(2);
-  const pct = Math.min(100, (data.earnedGross / Math.max(1, data.capMax)) * 100);
-  document.getElementById("capProgressFill").style.width = pct + "%";
-
-  document.getElementById("dashNetClaimable").textContent = data.netClaimable.toFixed(2) + " POL";
-  document.getElementById("uDirectCount").textContent = data.directs;
-  document.getElementById("uTitanLevel").textContent = "Level " + data.titanLevel;
-  document.getElementById("dashNftShort").textContent = data.nftClaimable.toFixed(2) + " POL";
-
-  document.getElementById("wGross").textContent = (data.netClaimable * 1.1).toFixed(2) + " POL";
-  document.getElementById("wNet").textContent = data.netClaimable.toFixed(2) + " POL";
-  document.getElementById("wTotalLifetime").textContent = data.earnedGross.toFixed(2) + " POL";
-  document.getElementById("wCapRemaining").textContent = Math.max(0, data.capMax - data.earnedGross).toFixed(2) + " POL";
-
-  document.getElementById("nftPoolBalance").textContent = "1,250.00 POL";
-  document.getElementById("nftClaimableText").textContent = data.nftClaimable.toFixed(2) + " POL";
-
-  // Use full connected 0x wallet address in referral link when available
-  const isFullWallet = /^0x[a-fA-F0-9]{40}$/.test(data.wallet || "");
-  const cleanRef = isFullWallet ? data.wallet : data.userId.replace("#", "");
-  const refUrl = `https://poltitan.online/?ref=${encodeURIComponent(cleanRef)}`;
-  document.getElementById("quickRefLink").value = refUrl;
-  document.getElementById("teamRefLink").value = refUrl;
-  document.getElementById("directBadgeCount").textContent = data.directs + " Directs";
-
-  renderTitanLevels(data.titanLevel);
-  renderSampleDirects(data.directs);
 }
 
-window.logoutUser = function () {
-  currentWallet = null;
-  document.getElementById("sideMenu").classList.remove("open");
-  document.getElementById("menuBackdrop").classList.remove("open");
-  document.getElementById("appShell").classList.add("hidden");
-  document.getElementById("authOverlay").classList.remove("hidden");
-  showToast("Logged out successfully");
-};
+async function handlePreviewAccount() {
+  const raw = ($("previewAddressInput").value || "").trim();
+  if (!raw) {
+    showToast("Please enter a Polygon wallet address (0x...).", "warn");
+    return;
+  }
+  if (!state.readContract) {
+    const ok = await initReadProvider();
+    if (!ok) {
+      showToast("Polygon RPC offline. Please retry.", "error");
+      return;
+    }
+  }
 
-// ---------------- PUBLIC ON-CHAIN CONTRACT BALANCE ----------------
-async function loadPublicContractBalance() {
+  let targetAddr = null;
+  if (ethers.isAddress(raw)) {
+    targetAddr = ethers.getAddress(raw);
+  } else {
+    showToast("Preview Mode ke liye valid 0x... wallet address dalein.", "warn");
+    return;
+  }
+
+  state.isViewOnly = true;
+  state.viewingAddress = targetAddr;
+  updateNetworkUI();
+  await loadAccountDashboard(targetAddr, true);
+}
+
+// =========================================================================
+// LOAD & RENDER ACCOUNT DASHBOARD (LIVE CONTRACT DATA)
+// =========================================================================
+async function loadAccountDashboard(targetAddr, viewOnly = false) {
+  if (!targetAddr || !state.readContract) return;
+
   try {
-    const provider = new ethers.providers.JsonRpcProvider(POLYGON_RPC);
-    const bal = await provider.getBalance(CONTRACT_ADDRESS);
-    const formatted = parseFloat(ethers.utils.formatEther(bal)).toFixed(2) + " POL";
-    const el = document.getElementById("ovContractBal");
-    if (el) el.textContent = formatted;
-  } catch (e) {}
+    const balProvider = (!viewOnly && state.browserProvider) ? state.browserProvider : state.readProvider;
+    const [walletBal, dash, levels, directs] = await Promise.all([
+      balProvider.getBalance(targetAddr),
+      state.readContract.getUserDirectDashboard(targetAddr),
+      state.readContract.getUserActiveTitansByLevel(targetAddr),
+      state.readContract.getDirectReferrals(targetAddr)
+    ]);
+
+    const balFmt = `${fmtPol(walletBal, 3)} POL`;
+    $("walletBalChip").textContent = viewOnly ? `View Bal: ${balFmt}` : `Wallet: ${balFmt}`;
+    if (!viewOnly) $("regWalletBal").textContent = balFmt;
+
+    state.dashboard = dash;
+    const isRegistered = BigInt(dash.userId) > 0n;
+
+    if (!isRegistered) {
+      if (viewOnly) {
+        showToast("Yeh wallet abhi POL-TITAN mein registered nahi hai.", "warn");
+        return;
+      }
+      // Connected wallet not registered -> switch to New Joining tab on Gate
+      $("appShell").classList.add("hidden");
+      $("authOverlay").classList.remove("hidden");
+      switchAuthTab("join");
+      showToast("Wallet connected! Aap abhi registered nahi hain — 200 POL se activate karein.", "info");
+      return;
+    }
+
+    // Creator Vault Access (only when real connected wallet === creator)
+    state.isCreator = !viewOnly && targetAddr.toLowerCase() === state.creatorOnChain;
+    if (state.isCreator) {
+      $("creatorTabBtn").classList.remove("hidden");
+      await loadCreatorStatus();
+    } else {
+      $("creatorTabBtn").classList.add("hidden");
+    }
+
+    renderUserDashboard(targetAddr, dash, levels, directs, viewOnly);
+    showAppShell();
+  } catch (err) {
+    console.error("loadAccountDashboard error:", err);
+    showToast("Account data sync nahi ho paya. RPC ya network check karein.", "error");
+  }
 }
 
-// ---------------- PLAN ACTION HOOKS (WIRE TO YOUR EXACT app.js) ----------------
-window.handleNewJoining = async function () {
-  const sponsor = (document.getElementById("joinSponsorInput").value || "").trim();
-  const username = (document.getElementById("joinUsernameInput").value || "").trim();
-  if (!sponsor || !username) {
-    showToast("Sponsor ID aur Username dono bharna zaroori hai!");
-    return;
+function renderUserDashboard(targetAddr, d, levels, directs, viewOnly) {
+  const uname = d.username && d.username.length > 0 ? d.username : `ID#${d.userId}`;
+  $("uUserId").textContent = d.userId.toString();
+  $("uUsername").textContent = uname;
+  $("menuUsername").textContent = uname;
+  $("menuUserId").textContent = `ID #${d.userId.toString()} • Polygon`;
+  $("uWalletShort").textContent = targetAddr;
+  $("hdrShortAddr").textContent = shortAddr(targetAddr);
+
+  $("uStatusBadge").textContent = d.isActive ? "Active" : "Capped / Inactive";
+  $("uStatusBadge").className = d.isActive ? "status-badge badge-green" : "status-badge badge-gold";
+
+  $("uSponsor").textContent = shortAddr(d.sponsor);
+  $("uDirectCount").textContent = d.directCount.toString();
+  $("uQualifiedTitans").textContent = d.liveQualifiedTitans.toString();
+  $("uUnqualifiedTitans").textContent = d.liveUnqualifiedTitans.toString();
+
+  // Referral Links: primary (username or wallet) + exact 0x wallet link
+  const refKey = d.username && d.username.length > 0 ? d.username : targetAddr;
+  const primaryRefUrl = `${POLTITAN_CONFIG.DOMAIN}/?ref=${encodeURIComponent(refKey)}`;
+  const walletRefUrl = `${POLTITAN_CONFIG.DOMAIN}/?ref=${targetAddr}`;
+
+  $("uRefLinkInput").value = primaryRefUrl;
+  $("teamRefLinkInput").value = primaryRefUrl;
+  $("uRefLinkInput").dataset.walletRef = walletRefUrl;
+
+  const waHref = `https://wa.me/?text=${encodeURIComponent("Join POL-TITAN on Polygon Mainnet using my referral link: " + primaryRefUrl)}`;
+  $("waShareBtn").href = waHref;
+  $("teamWaShareBtn").href = waHref;
+
+  // 5x Cap Progress
+  const maxCapNum = Number(ethers.formatEther(d.maxCap));
+  const earnedNum = Number(ethers.formatEther(d.liveTotalEarnedGross));
+  const pct = maxCapNum > 0 ? Math.min(100, (earnedNum / maxCapNum) * 100) : 0;
+  $("uCapBar").style.width = `${pct.toFixed(1)}%`;
+  $("uCapPercent").textContent = `${pct.toFixed(1)}%`;
+  $("uEarnedGross").textContent = `${fmtPol(d.liveTotalEarnedGross)} POL`;
+  $("uMaxCap").textContent = `${fmtPol(d.maxCap)} POL`;
+  $("uRemainingCap").textContent = `${fmtPol(d.remainingCap)} POL`;
+  $("uRepurchaseBal").textContent = `${fmtPol(d.repurchaseBalance)} POL`;
+
+  // 1-Time Custom Username box (hide in View-Only mode)
+  if (!d.hasCustomUsername && !viewOnly) {
+    $("customUsernameBox").classList.remove("hidden");
+  } else {
+    $("customUsernameBox").classList.add("hidden");
   }
-  showToast("Joining UI ready! Apna exact config.js/app.js ABI link karte hi 200 POL tx trigger hoga.");
-};
 
-window.handleReTopup = function () {
-  const amt = document.getElementById("retopupAmountInput").value;
-  showToast(`Re-Topup (${amt} POL) hook ready — live ABI connect karna baaki hai.`);
-};
+  // Earnings cards
+  $("uWithdrawableGross").textContent = `${fmtPol(d.totalWithdrawableGross)} POL`;
+  $("uNetWithdraw").textContent = `${fmtPol(d.netWalletOnWithdraw)} POL`;
+  $("uHoldBal").textContent = `${fmtPol(d.holdBalance)} POL`;
+  $("uPendingDaily").textContent = `${fmtPol(d.livePendingDaily)} POL`;
+  $("uPendingRoyalty").textContent = `${fmtPol(d.pendingRoyalty)} POL`;
 
-window.handleUpdateUsername = function () {
-  const u = (document.getElementById("updateUsernameInput").value || "").trim();
-  if (!u) return showToast("New username type karein.");
-  showToast(`Username "${u}" update hook ready.`);
-};
+  // Withdraw panel mirrors
+  $("wHoldBal").textContent = `${fmtPol(d.holdBalance)} POL`;
+  $("wPendingDaily").textContent = `${fmtPol(d.livePendingDaily)} POL`;
+  $("wPendingRoyalty").textContent = `${fmtPol(d.pendingRoyalty)} POL`;
+  $("wGross").textContent = `${fmtPol(d.totalWithdrawableGross)} POL`;
+  $("wNet").textContent = `${fmtPol(d.netWalletOnWithdraw)} POL`;
+  $("withdrawBtn").disabled = viewOnly || BigInt(d.totalWithdrawableGross) === 0n;
 
-window.handleWithdraw = function () {
-  showToast("Withdraw hook ready — live app.js function se link hoga.");
-};
-
-window.handleClaimNft = function () {
-  showToast("NFT Pool claim hook ready — live app.js function se link hoga.");
-};
-
-window.handleCreatorRefill = function () {
-  showToast("Creator Vault refill hook ready — creator wallet se link hoga.");
-};
-
-window.refreshAllData = function () {
-  loadPublicContractBalance();
-  showToast("Dashboard refreshed!");
-};
-
-// ---------------- UI RENDERERS ----------------
-function renderTitanLevels(activeLvl) {
-  const grid = document.getElementById("titanLevelsList");
-  if (!grid) return;
-  let html = "";
-  for (let i = 1; i <= 10; i++) {
-    const unlocked = i <= activeLvl;
-    html += `
-      <div class="level-tile ${unlocked ? "unlocked" : ""}">
-        <div class="lt-top">
-          <span>Level ${i}</span>
-          <span style="color:${unlocked ? "var(--emerald)" : "var(--text-muted)"}">
-            ${unlocked ? '<i class="fa-solid fa-check-circle"></i> Open' : '<i class="fa-solid fa-lock"></i> Locked'}
-          </span>
-        </div>
-        <div class="lt-sub">50-Day Titan Matrix Slot</div>
-      </div>`;
+  // Failed transfer rescue
+  if (BigInt(d.failedTransferBalance) > 0n && !viewOnly) {
+    $("uFailedBal").textContent = `${fmtPol(d.failedTransferBalance)} POL`;
+    $("failedTransferBox").classList.remove("hidden");
+  } else {
+    $("failedTransferBox").classList.add("hidden");
   }
-  grid.innerHTML = html;
-}
 
-function renderSampleDirects(count) {
-  const tbody = document.getElementById("directsTableBody");
-  if (!tbody) return;
-  if (!count) {
-    tbody.innerHTML = `<tr><td colspan="4" class="empty-cell">No direct partners yet.</td></tr>`;
-    return;
+  // Re-topup & Repurchase controls
+  const repPol = Number(ethers.formatEther(d.repurchaseBalance));
+  $("retopupMaxRep").textContent = fmtPol(d.repurchaseBalance, 4);
+  $("trAvailRep").textContent = fmtPol(d.repurchaseBalance, 4);
+  syncRetopupCalculator(repPol);
+
+  // Titans Levels Grid (L2 - L11)
+  const grid = $("titansLevelsGrid");
+  grid.innerHTML = "";
+  let totalL = 0n;
+  for (let i = 0; i < 10; i++) {
+    const cnt = BigInt(levels[i] || 0);
+    totalL += cnt;
+    const tile = document.createElement("div");
+    tile.className = `level-tile ${cnt > 0n ? "has-titans" : ""}`;
+    tile.innerHTML = `<div class="level-name">Level ${i + 2}</div><div class="level-count">${cnt.toString()}</div>`;
+    grid.appendChild(tile);
   }
-  let rows = "";
-  for (let i = 1; i <= Math.min(count, 5); i++) {
-    rows += `
+  $("totalTitansBadge").textContent = totalL.toString();
+
+  // Direct Referrals Table
+  $("directListCount").textContent = directs.length.toString();
+  const tbody = $("directReferralsBody");
+  if (directs.length === 0) {
+    tbody.innerHTML = `<tr><td colspan="3" class="empty-cell">No direct referrals yet. Share your referral link to build your team.</td></tr>`;
+  } else {
+    tbody.innerHTML = directs.map((addr, idx) => `
       <tr>
-        <td>#${1010 + i}</td>
-        <td>@partner_${i}</td>
-        <td>0x9${i}A4...3F${i}B</td>
-        <td style="color:var(--emerald);font-weight:700;">Active</td>
-      </tr>`;
+        <td>${idx + 1}</td>
+        <td class="mono">${shortAddr(addr)}</td>
+        <td><a href="${POLTITAN_CONFIG.EXPLORER_URL}/address/${addr}" target="_blank" rel="noopener" style="color:var(--cyan);">View ↗</a></td>
+      </tr>
+    `).join("");
   }
-  tbody.innerHTML = rows;
+
+  // NFT Panel
+  state.nftCountdownSec = Number(d.nftWaitSeconds || 0);
+  $("nftClaimedText").textContent = d.nftClaimed ? "Already Claimed" : "Not Claimed";
+  $("nftFrozenText").textContent = `${fmtPol(d.nftFrozenAmount)} POL`;
+  $("nftClaimableText").textContent = `${fmtPol(d.nftClaimable)} POL`;
+
+  if (d.nftClaimed) {
+    $("nftEligibilityBadge").textContent = "Claimed";
+    $("nftEligibilityBadge").className = "status-badge badge-purple";
+    $("claimNftBtn").disabled = true;
+  } else if (d.nftEligible) {
+    $("nftEligibilityBadge").textContent = state.nftCountdownSec === 0 ? "Ready to Claim" : "Locked (Countdown)";
+    $("nftEligibilityBadge").className = state.nftCountdownSec === 0 ? "status-badge badge-green" : "status-badge badge-gold";
+    $("claimNftBtn").disabled = viewOnly || state.nftCountdownSec > 0 || BigInt(d.nftClaimable) === 0n;
+  } else {
+    $("nftEligibilityBadge").textContent = "Not Eligible Yet";
+    $("nftEligibilityBadge").className = "status-badge badge-red";
+    $("claimNftBtn").disabled = true;
+  }
 }
 
-// ---------------- COPY & SHARE HELPERS ----------------
-window.copyText = function (text, msg) {
-  navigator.clipboard.writeText(text).then(() => showToast(msg || "Copied!")).catch(() => showToast("Copy failed"));
-};
+function syncRetopupCalculator(availRepOverride = null) {
+  const availRep = availRepOverride !== null
+    ? availRepOverride
+    : (state.dashboard ? Number(ethers.formatEther(state.dashboard.repurchaseBalance)) : 0);
 
-window.copyInput = function (inputId, msg) {
-  const el = document.getElementById(inputId);
-  if (el) copyText(el.value, msg);
-};
+  const totalAmt = Math.max(0, Number($("retopupTotalInput").value) || 0);
+  const maxAllowedRep = Math.min(totalAmt, availRep);
 
-window.shareOnWhatsApp = function () {
-  const link = document.getElementById("teamRefLink").value;
-  const text = encodeURIComponent(`Join PolTitan Online on Polygon (200 POL Entry, 5x Cap): ${link}`);
-  window.open(`https://wa.me/?text=${text}`, "_blank");
-};
+  const slider = $("retopupSlider");
+  slider.max = maxAllowedRep.toFixed(4);
+
+  let useRep = Math.max(0, Number($("retopupUseRepInput").value) || 0);
+  if (useRep > maxAllowedRep) {
+    useRep = maxAllowedRep;
+    $("retopupUseRepInput").value = Number(useRep.toFixed(4));
+  }
+  slider.value = useRep;
+
+  const freshPol = Math.max(0, totalAmt - useRep);
+  $("rtSummaryRep").textContent = `${useRep.toFixed(4)} POL`;
+  $("rtSummaryFresh").textContent = `${freshPol.toFixed(4)} POL`;
+}
+
+async function loadCreatorStatus() {
+  if (!state.readContract || !state.isCreator) return;
+  try {
+    const cr = await state.readContract.getCreatorRefillStatus();
+    state.creatorStatus = cr;
+    state.sweepCountdownSec = Number(cr.secondsUntilNextSweep || 0);
+
+    $("crShortfall").textContent = `${fmtPol(cr.liveShortfallPol)} POL`;
+    $("crAlertActive").textContent = cr.alertActive ? "YES (Action Needed)" : "No";
+    $("crCashBal").textContent = `${fmtPol(cr.contractCashBalance)} POL`;
+    $("crLiabilities").textContent = `${fmtPol(cr.totalTrackedLiabilities)} POL`;
+    $("crDailyOutflow").textContent = `${fmtPol(cr.estimatedDailyOutflow)} POL`;
+    $("crRunwayDays").textContent = `${cr.estimatedRunwayDays.toString()} days`;
+    $("crPayoutsActive").textContent = cr.payoutsActive ? "ACTIVE" : "PAUSED";
+    $("crPayoutsActive").className = cr.payoutsActive ? "status-badge badge-green" : "status-badge badge-red";
+    $("crWorkRestarted").textContent = cr.workRestartedAfterSweep ? "Yes" : "No";
+    $("crTotalRefilled").textContent = `${fmtPol(cr.totalCreatorRefilled)} POL`;
+    $("crTotalSwept").textContent = `${fmtPol(cr.totalSweptHistorical)} POL`;
+    $("crAutoRec").textContent = `${fmtPol(cr.totalAutoRecovered)} POL`;
+    $("crSweepCount").textContent = cr.sweepCount.toString();
+    $("crSweepBtn").disabled = !cr.sweepEligibleNow;
+  } catch (err) {
+    console.error("loadCreatorStatus error:", err);
+  }
+}
+
+// =========================================================================
+// GENERIC TRANSACTION RUNNER & WRITE ACTIONS
+// =========================================================================
+async function sendTx(btnEl, labelPending, txFactory, successMsg) {
+  if (state.isViewOnly) {
+    showToast("View-Only Mode hai — transaction ke liye apne wallet se Login karein.", "warn");
+    return;
+  }
+  if (!state.writeContract || state.chainId !== POLTITAN_CONFIG.CHAIN_ID) {
+    showToast("Please connect your wallet on Polygon Mainnet first.", "warn");
+    return;
+  }
+  const origHtml = btnEl.innerHTML;
+  btnEl.disabled = true;
+  btnEl.textContent = labelPending;
+
+  try {
+    const tx = await txFactory();
+    showToast("Transaction submitted! Waiting for confirmation...", "info", tx.hash);
+    await tx.wait();
+    showToast(successMsg, "success", tx.hash);
+    await Promise.all([
+      loadPublicOverview(),
+      state.userAddress ? loadAccountDashboard(state.userAddress, false) : Promise.resolve()
+    ]);
+  } catch (err) {
+    console.error("Tx error:", err);
+    showToast(parseError(err), "error");
+  } finally {
+    btnEl.disabled = false;
+    btnEl.innerHTML = origHtml;
+  }
+}
+
+async function handleRegister() {
+  // Connect wallet automatically first if not yet connected
+  if (!state.writeContract || state.chainId !== POLTITAN_CONFIG.CHAIN_ID) {
+    const connected = await connectWallet(false, false);
+    if (!connected) return;
+  }
+
+  // Check if wallet is already registered
+  try {
+    const existing = await state.readContract.getUserDirectDashboard(state.userAddress);
+    if (BigInt(existing.userId) > 0n) {
+      showToast("Yeh wallet pehle se registered hai! Dashboard khol rahe hain...", "info");
+      await loadAccountDashboard(state.userAddress, false);
+      return;
+    }
+  } catch {}
+
+  const raw = ($("regSponsorInput").value || "").trim() || POLTITAN_CONFIG.DEFAULT_REF_USERNAME;
+  const valueWei = ethers.parseEther(POLTITAN_CONFIG.JOIN_AMOUNT_POL);
+
+  if (raw.startsWith("0x") && ethers.isAddress(raw)) {
+    await sendTx(
+      $("registerBtn"),
+      "Activating ID...",
+      () => state.writeContract.register(raw, { value: valueWei }),
+      "Welcome to POL-TITAN! Your ID is now active."
+    );
+  } else {
+    await sendTx(
+      $("registerBtn"),
+      "Activating ID...",
+      () => state.writeContract.registerByUsername(raw, { value: valueWei }),
+      "Welcome to POL-TITAN! Your ID is now active."
+    );
+  }
+}
+
+async function handleCheckUsername() {
+  const uname = ($("newUsernameInput").value || "").trim();
+  const msg = $("usernameStatusMsg");
+  if (!/^[a-zA-Z0-9]{4,20}$/.test(uname)) {
+    msg.textContent = "Invalid format: use 4–20 letters/numbers with no spaces.";
+    msg.className = "helper-text err";
+    return false;
+  }
+  try {
+    const avail = await state.readContract.isUsernameAvailable(uname);
+    if (avail) {
+      msg.textContent = `✓ "${uname}" is available!`;
+      msg.className = "helper-text ok";
+      return true;
+    } else {
+      msg.textContent = `✕ "${uname}" is already taken.`;
+      msg.className = "helper-text err";
+      return false;
+    }
+  } catch (err) {
+    msg.textContent = parseError(err);
+    msg.className = "helper-text err";
+    return false;
+  }
+}
+
+async function handleSetUsername() {
+  const ok = await handleCheckUsername();
+  if (!ok) return;
+  const uname = ($("newUsernameInput").value || "").trim();
+  await sendTx(
+    $("setUsernameBtn"),
+    "Saving...",
+    () => state.writeContract.setManualUsername(uname),
+    `Username "${uname}" saved permanently!`
+  );
+}
+
+async function handleWithdraw() {
+  await sendTx(
+    $("withdrawBtn"),
+    "Withdrawing...",
+    () => state.writeContract.withdraw(),
+    "Withdrawal confirmed! POL sent to your wallet."
+  );
+}
+
+async function handleClaimFailed() {
+  await sendTx(
+    $("claimFailedBtn"),
+    "Claiming...",
+    () => state.writeContract.claimFailedTransfer(),
+    "Failed transfer balance recovered to your wallet!"
+  );
+}
+
+async function handleRetopup() {
+  const totalStr = ($("retopupTotalInput").value || "").trim();
+  const useRepStr = ($("retopupUseRepInput").value || "0").trim();
+  const totalNum = Number(totalStr);
+  if (!totalNum || totalNum < POLTITAN_CONFIG.MIN_RETOPUP_POL) {
+    showToast(`Minimum Re-Topup amount is ${POLTITAN_CONFIG.MIN_RETOPUP_POL} POL.`, "warn");
+    return;
+  }
+  const totalWei = ethers.parseEther(totalStr);
+  let useRepWei = ethers.parseEther(useRepStr || "0");
+  const availRepWei = state.dashboard ? BigInt(state.dashboard.repurchaseBalance) : 0n;
+  if (useRepWei > availRepWei) useRepWei = availRepWei;
+  if (useRepWei > totalWei) useRepWei = totalWei;
+  const freshWei = totalWei - useRepWei;
+
+  await sendTx(
+    $("retopupBtn"),
+    "Processing Re-Topup...",
+    () => state.writeContract.retopup(totalWei, useRepWei, { value: freshWei }),
+    "Re-Topup successful! Your 5x cap has been expanded."
+  );
+}
+
+async function handleTransferRepurchase() {
+  const target = ($("trRecipientInput").value || "").trim();
+  const amtStr = ($("trAmountInput").value || "").trim();
+  if (!target) {
+    showToast("Enter a recipient username or Polygon address.", "warn");
+    return;
+  }
+  if (!amtStr || Number(amtStr) <= 0) {
+    showToast("Enter a valid POL amount to transfer.", "warn");
+    return;
+  }
+  const amtWei = ethers.parseEther(amtStr);
+  if (target.startsWith("0x") && ethers.isAddress(target)) {
+    await sendTx(
+      $("transferRepBtn"),
+      "Sending...",
+      () => state.writeContract.transferRepurchase(target, amtWei),
+      "Repurchase POL transferred successfully!"
+    );
+  } else {
+    await sendTx(
+      $("transferRepBtn"),
+      "Sending...",
+      () => state.writeContract.transferRepurchaseByUsername(target, amtWei),
+      "Repurchase POL transferred successfully!"
+    );
+  }
+}
+
+async function handleClaimNft() {
+  await sendTx(
+    $("claimNftBtn"),
+    "Claiming NFT Fund...",
+    () => state.writeContract.claimNftFund(),
+    "NFT Fund claimed successfully!"
+  );
+}
+
+async function handleSyncAccount() {
+  const maxDays = Math.max(1, Math.min(365, parseInt($("syncDaysInput").value, 10) || 30));
+  await sendTx(
+    $("syncAccountBtn"),
+    "Syncing...",
+    () => state.writeContract.syncAccountBatch(state.userAddress, maxDays),
+    `Account synced up to ${maxDays} days!`
+  );
+}
+
+async function handleCreatorRefill() {
+  const amtStr = ($("crRefillInput").value || "").trim();
+  if (!amtStr || Number(amtStr) <= 0) {
+    showToast("Enter a valid POL amount to refill.", "warn");
+    return;
+  }
+  const valueWei = ethers.parseEther(amtStr);
+  await sendTx(
+    $("crRefillBtn"),
+    "Refilling...",
+    () => state.writeContract.refillShortfall({ value: valueWei }),
+    "Shortfall refill confirmed!"
+  );
+}
+
+async function handleCreatorFlashover() {
+  const raw = ($("crFlashoverInput").value || "").trim();
+  const list = raw.split(/[\s,]+/).map((s) => s.trim()).filter(Boolean);
+  if (list.length === 0) {
+    showToast("Enter at least one capped wallet address.", "warn");
+    return;
+  }
+  for (const addr of list) {
+    if (!ethers.isAddress(addr)) {
+      showToast(`Invalid address detected: ${addr}`, "error");
+      return;
+    }
+  }
+  await sendTx(
+    $("crFlashoverBtn"),
+    "Collecting...",
+    () => state.writeContract.collectCappedFlashover(list),
+    `Flashover collected for ${list.length} user(s)!`
+  );
+}
+
+async function handleCreatorSweep() {
+  const ok = window.confirm("Confirm 90-Day Inactivity Sweep? Only proceed if protocol inactivity has crossed 90 days.");
+  if (!ok) return;
+  await sendTx(
+    $("crSweepBtn"),
+    "Sweeping...",
+    () => state.writeContract.sweepAfterInactivity(),
+    "Inactivity sweep executed successfully."
+  );
+}
+
+// =========================================================================
+// BIND EVENTS & BOOTSTRAP
+// =========================================================================
+function bindEvents() {
+  // Auth Gate tabs & actions
+  $("tabBtnLogin").addEventListener("click", () => switchAuthTab("login"));
+  $("tabBtnJoin").addEventListener("click", () => switchAuthTab("join"));
+  $("autoLoginBtn").addEventListener("click", () => connectWallet(false, true));
+  $("previewAccountBtn").addEventListener("click", handlePreviewAccount);
+  $("registerBtn").addEventListener("click", handleRegister);
+  $("authSwitchNetBtn").addEventListener("click", switchToPolygon);
+  $("authCopyContractBtn").addEventListener("click", () =>
+    copyText(POLTITAN_CONFIG.CONTRACT_ADDRESS, "Contract address copied!")
+  );
+
+  // Header & Side Menu
+  $("menuToggleBtn").addEventListener("click", () => toggleSideMenu());
+  $("dashOpenMenuBtn").addEventListener("click", () => toggleSideMenu(true));
+  $("closeDrawerBtn").addEventListener("click", () => toggleSideMenu(false));
+  $("menuBackdrop").addEventListener("click", () => toggleSideMenu(false));
+  $("brandHomeBtn").addEventListener("click", () => openSection("viewDashboard"));
+  $("logoutBtn").addEventListener("click", logoutToGate);
+  $("exitViewOnlyBtn").addEventListener("click", logoutToGate);
+
+  document.querySelectorAll("#sideNavList .menu-item[data-view]").forEach((btn) => {
+    btn.addEventListener("click", () => openSection(btn.dataset.view));
+  });
+  document.querySelectorAll("[data-jump]").forEach((el) => {
+    el.addEventListener("click", () => openSection(el.dataset.jump));
+  });
+
+  $("connectBtn").addEventListener("click", () => {
+    if (state.isViewOnly) logoutToGate();
+    else openSection("viewDashboard");
+  });
+  $("switchNetworkBtn").addEventListener("click", switchToPolygon);
+  $("refreshBtn").addEventListener("click", async () => {
+    showToast("Refreshing live Polygon data...", "info");
+    await loadPublicOverview();
+    const target = state.isViewOnly ? state.viewingAddress : state.userAddress;
+    if (target) await loadAccountDashboard(target, state.isViewOnly);
+  });
+
+  // Copy buttons
+  $("copyContractBtn").addEventListener("click", () =>
+    copyText(POLTITAN_CONFIG.CONTRACT_ADDRESS, "Contract address copied!")
+  );
+  $("copyRefBtn").addEventListener("click", () =>
+    copyText($("uRefLinkInput").value, "Referral link copied!")
+  );
+  $("teamCopyRefBtn").addEventListener("click", () =>
+    copyText($("teamRefLinkInput").value, "Referral link copied!")
+  );
+  $("copyWalletRefBtn").addEventListener("click", () =>
+    copyText($("uRefLinkInput").dataset.walletRef || $("uRefLinkInput").value, "Wallet referral link copied!")
+  );
+  $("teamCopyWalletRefBtn").addEventListener("click", () =>
+    copyText($("uRefLinkInput").dataset.walletRef || $("teamRefLinkInput").value, "Wallet referral link copied!")
+  );
+
+  // Username, Finance, NFT, Sync
+  $("checkUsernameBtn").addEventListener("click", handleCheckUsername);
+  $("setUsernameBtn").addEventListener("click", handleSetUsername);
+  $("withdrawBtn").addEventListener("click", handleWithdraw);
+  $("claimFailedBtn").addEventListener("click", handleClaimFailed);
+
+  $("retopupTotalInput").addEventListener("input", () => syncRetopupCalculator());
+  $("retopupSlider").addEventListener("input", (e) => {
+    $("retopupUseRepInput").value = e.target.value;
+    syncRetopupCalculator();
+  });
+  $("retopupUseRepInput").addEventListener("input", () => syncRetopupCalculator());
+  $("retopupMaxBtn").addEventListener("click", () => {
+    const avail = state.dashboard ? Number(ethers.formatEther(state.dashboard.repurchaseBalance)) : 0;
+    const total = Math.max(0, Number($("retopupTotalInput").value) || 0);
+    $("retopupUseRepInput").value = Math.min(avail, total).toFixed(4);
+    syncRetopupCalculator();
+  });
+  $("retopupBtn").addEventListener("click", handleRetopup);
+
+  $("trMaxBtn").addEventListener("click", () => {
+    if (state.dashboard) {
+      $("trAmountInput").value = ethers.formatEther(state.dashboard.repurchaseBalance);
+    }
+  });
+  $("transferRepBtn").addEventListener("click", handleTransferRepurchase);
+  $("claimNftBtn").addEventListener("click", handleClaimNft);
+  $("syncAccountBtn").addEventListener("click", handleSyncAccount);
+
+  // Creator Controls
+  $("fillExactShortfallBtn").addEventListener("click", () => {
+    if (state.creatorStatus) {
+      $("crRefillInput").value = ethers.formatEther(state.creatorStatus.liveShortfallPol);
+    }
+  });
+  $("crRefillBtn").addEventListener("click", handleCreatorRefill);
+  $("crFlashoverBtn").addEventListener("click", handleCreatorFlashover);
+  $("crSweepBtn").addEventListener("click", handleCreatorSweep);
+
+  if (window.ethereum) {
+    window.ethereum.on("accountsChanged", () => window.location.reload());
+    window.ethereum.on("chainChanged", () => window.location.reload());
+  }
+}
+
+async function boot() {
+  initReferralParam();
+  bindEvents();
+  await loadPublicOverview();
+  // Silently read wallet address/balance if already authorized, while keeping Login/Joining gate visible until user taps Login
+  if (window.ethereum) {
+    try {
+      const accs = await window.ethereum.request({ method: "eth_accounts" });
+      if (accs && accs.length > 0) {
+        await connectWallet(true, false);
+      }
+    } catch {}
+  }
+}
+
+boot();
