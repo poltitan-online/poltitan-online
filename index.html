@@ -15,7 +15,7 @@
   <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet" />
   <!-- Google Fonts -->
   <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./style.css?v=3.1.0" />
+  <link rel="stylesheet" href="./style.css?v=3.2.0" />
 </head>
 <body>
 
@@ -227,7 +227,10 @@
           <i class="fa-solid fa-award"></i> <span data-i18n="nav_royalty">Royalty Income</span>
         </button>
         <button type="button" class="menu-item" data-view="viewRetopup">
-          <i class="fa-solid fa-rocket"></i> <span data-i18n="nav_retopup">Re-Topup &amp; Repurchase</span>
+          <i class="fa-solid fa-rocket"></i> <span data-i18n="nav_retopup">Re-Topup</span>
+        </button>
+        <button type="button" class="menu-item" data-view="viewRepurchase">
+          <i class="fa-solid fa-rotate"></i> <span data-i18n="nav_repurchase">Repurchase</span>
         </button>
 
         <div class="nav-group-label" data-i18n="nav_grp_team">Team &amp; Pools</div>
@@ -385,11 +388,11 @@
             <span class="kpi-sub" data-i18n="kpi_q_uq">Qualified / Unqualified</span>
           </div>
 
-          <div class="kpi-card" data-jump="viewRetopup">
+          <div class="kpi-card" data-jump="viewRepurchase">
             <div class="kpi-icon teal"><i class="fa-solid fa-rotate"></i></div>
             <span class="kpi-label" data-i18n="kpi_repurchase">Repurchase Bal</span>
             <strong class="kpi-val" id="uRepurchaseBal">0 POL</strong>
-            <span class="kpi-sub" data-i18n="kpi_retopup_transfer">Re-topup / Transfer</span>
+            <span class="kpi-sub" data-i18n="kpi_tap_repurchase">Tap for Repurchase &amp; Transfer</span>
           </div>
         </div>
 
@@ -769,15 +772,39 @@
       </section>
 
       <!-- =====================================================
-           VIEW 4: RE-TOPUP & REPURCHASE TRANSFER
+           VIEW 4A: RE-TOPUP (DEDICATED PAGE + DETAILS + HISTORY)
            ===================================================== -->
       <section id="viewRetopup" class="app-view">
+        <!-- RE-TOPUP & CAP DETAILS CARD -->
+        <div class="glass-card">
+          <div class="card-head">
+            <h3><i class="fa-solid fa-chart-pie"></i> <span data-i18n="hdr_retopup_details">Re-Topup &amp; Cap Details</span></h3>
+            <span class="mini-badge emerald" data-i18n="badge_expand_cap">Expand 5x Cap</span>
+          </div>
+
+          <div class="split-stats">
+            <div class="split-box">
+              <span data-i18n="lbl_cur_max_cap">Current 5x Max Cap</span>
+              <strong id="rtCurMaxCap">0 POL</strong>
+            </div>
+            <div class="split-box highlight">
+              <span data-i18n="lbl_remaining_cap">Remaining Cap</span>
+              <strong id="rtCurRemCap">0 POL</strong>
+            </div>
+          </div>
+
+          <div class="info-list">
+            <div class="info-row"><span data-i18n="lbl_total_earned_gross">Total Earned (Gross)</span><strong id="rtCurEarned">0 POL</strong></div>
+            <div class="info-row"><span data-i18n="lbl_avail_rep">Available Repurchase Balance:</span><strong class="txt-cyan"><span id="retopupMaxRep">0</span> POL</strong></div>
+            <div class="info-row"><span data-i18n="lbl_min_retopup">Minimum Re-Topup</span><strong>200 POL</strong></div>
+          </div>
+        </div>
+
+        <!-- FLEXIBLE RE-TOPUP ACTION CARD -->
         <div class="glass-card">
           <div class="card-head">
             <h3><i class="fa-solid fa-rocket"></i> <span data-i18n="hdr_flex_retopup">Flexible Re-Topup</span></h3>
-            <span class="mini-badge emerald" data-i18n="badge_expand_cap">Expand 5x Cap</span>
           </div>
-          <p class="muted-text"><span data-i18n="lbl_avail_rep">Available Repurchase Balance:</span> <strong id="retopupMaxRep" class="txt-cyan">0</strong> POL.</p>
 
           <div class="input-group">
             <label for="retopupTotalInput" data-i18n="lbl_total_retopup">Total Re-Topup Amount (POL)</label>
@@ -809,7 +836,7 @@
           </button>
         </div>
 
-        <!-- COLLAPSIBLE RE-TOPUP HISTORY -->
+        <!-- COLLAPSIBLE RE-TOPUP HISTORY AT BOTTOM OF RE-TOPUP PAGE -->
         <div class="glass-card hist-accordion-card">
           <button type="button" class="hist-acc-toggle" data-hist-toggle="retopups">
             <span><i class="fa-solid fa-clock-rotate-left"></i> <span data-i18n="btn_retopup_history">Re-Topup History</span></span>
@@ -843,7 +870,42 @@
             </div>
           </div>
         </div>
+      </section>
 
+      <!-- =====================================================
+           VIEW 4B: REPURCHASE (DEDICATED PAGE + DETAILS + TRANSFER + HISTORIES)
+           ===================================================== -->
+      <section id="viewRepurchase" class="app-view">
+        <!-- REPURCHASE FUND DETAILS CARD -->
+        <div class="glass-card">
+          <div class="card-head">
+            <h3><i class="fa-solid fa-rotate"></i> <span data-i18n="hdr_repurchase_details">Repurchase Fund Details</span></h3>
+            <span class="mini-badge emerald" data-i18n="status_active">Active</span>
+          </div>
+          <p class="muted-text" data-i18n="desc_repurchase_details">Use your Repurchase POL for flexible Re-Topup or transfer it ID-to-ID to any registered POLTITAN member.</p>
+
+          <div class="split-stats">
+            <div class="split-box highlight">
+              <span data-i18n="lbl_rep_avail_short">Available Repurchase</span>
+              <strong id="repPageAvailBal">0 POL</strong>
+            </div>
+            <div class="split-box">
+              <span data-i18n="lbl_rep_used_retopup">Used in Re-Topup</span>
+              <strong id="repTotalUsedRetopup">0 POL</strong>
+            </div>
+          </div>
+
+          <div class="info-list" style="margin-bottom:14px;">
+            <div class="info-row"><span data-i18n="hist_lbl_total_transferred">Total Transferred</span><strong id="repTotalSentMirror" class="txt-cyan">0 POL</strong></div>
+            <div class="info-row"><span data-i18n="lbl_total_rep_pool">Total Repurchase Pool</span><strong id="repGlobalPoolMirror">0 POL</strong></div>
+          </div>
+
+          <button type="button" class="btn-outline-cyan full-width" data-jump="viewRetopup">
+            <i class="fa-solid fa-rocket"></i> <span data-i18n="btn_use_in_retopup">Use Balance in Re-Topup →</span>
+          </button>
+        </div>
+
+        <!-- ID-TO-ID REPURCHASE TRANSFER CARD -->
         <div class="glass-card">
           <div class="card-head">
             <h3><i class="fa-solid fa-paper-plane"></i> <span data-i18n="hdr_transfer_rep">Transfer Repurchase POL</span></h3>
@@ -866,6 +928,41 @@
           <button type="button" id="transferRepBtn" class="btn-primary-glow full-width">
             <i class="fa-solid fa-share"></i> <span data-i18n="btn_transfer_rep">Transfer Repurchase POL</span>
           </button>
+        </div>
+
+        <!-- COLLAPSIBLE REPURCHASE FUND HISTORY (CREDITS & USAGE) -->
+        <div class="glass-card hist-accordion-card">
+          <button type="button" class="hist-acc-toggle" data-hist-toggle="repurchaseLog">
+            <span><i class="fa-solid fa-wallet"></i> <span data-i18n="btn_repurchase_history">Repurchase Fund History</span></span>
+            <span class="hist-acc-right"><span data-i18n="btn_history">History</span> <i class="fa-solid fa-chevron-down hist-chevron"></i></span>
+          </button>
+          <div id="histBodyWrap_repurchaseLog" class="hist-acc-body hidden">
+            <div class="split-stats" style="margin-top:12px;">
+              <div class="split-box highlight">
+                <span data-i18n="lbl_rep_avail_short">Available Repurchase</span>
+                <strong id="histRepAvailPol">0 POL</strong>
+              </div>
+              <div class="split-box">
+                <span data-i18n="hist_lbl_entries">Records</span>
+                <strong id="histRepLogCount">0</strong>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th data-i18n="nft_th_datetime">Date &amp; Time</th>
+                    <th data-i18n="hist_th_type">Type</th>
+                    <th data-i18n="hist_th_amount">Amount</th>
+                    <th data-i18n="hist_th_tx">Tx</th>
+                  </tr>
+                </thead>
+                <tbody id="histRepLogBody">
+                  <tr><td colspan="4" class="empty-cell" data-i18n="hist_empty_repurchase">No repurchase fund credits or usage recorded yet.</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
         </div>
 
         <!-- COLLAPSIBLE ID-TO-ID REPURCHASE TRANSFER HISTORY -->
@@ -1360,6 +1457,6 @@
   </div>
 
   <!-- LIVE MODULE CONTROLLER -->
-  <script type="module" src="./ui-app.js?v=3.1.0"></script>
+  <script type="module" src="./ui-app.js?v=3.2.0"></script>
 </body>
 </html>
