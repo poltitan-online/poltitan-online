@@ -15,7 +15,7 @@
   <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet" />
   <!-- Google Fonts -->
   <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./style.css?v=2.6.0" />
+  <link rel="stylesheet" href="./style.css?v=2.7.0" />
 </head>
 <body>
 
@@ -222,6 +222,9 @@
         <button type="button" class="menu-item" data-view="viewNftPool">
           <i class="fa-solid fa-crown"></i> <span data-i18n="nav_nft_pool">NFT Pool &amp; Claims</span>
         </button>
+        <a class="menu-item menu-link-wa" href="https://chat.whatsapp.com/HJ89fuDnMyL9VgjHajdPkj" target="_blank" rel="noopener">
+          <i class="fa-brands fa-whatsapp"></i> <span data-i18n="nav_wa_group">WhatsApp Group</span>
+        </a>
 
         <div class="nav-group-label" data-i18n="nav_grp_protocol">Protocol</div>
         <button type="button" class="menu-item" data-view="viewProtocol">
@@ -404,7 +407,7 @@
             <button type="button" id="copyWalletRefBtn" class="btn-outline-cyan">
               <i class="fa-solid fa-wallet"></i> <span data-i18n="btn_copy_0x_link">Copy 0x Address Link</span>
             </button>
-            <a id="waShareBtn" class="btn-wa" href="#" target="_blank" rel="noopener">
+            <a id="waShareBtn" class="btn-wa" href="https://chat.whatsapp.com/HJ89fuDnMyL9VgjHajdPkj" target="_blank" rel="noopener">
               <i class="fa-brands fa-whatsapp"></i> <span data-i18n="btn_whatsapp">WhatsApp</span>
             </a>
           </div>
@@ -592,7 +595,7 @@
             <button type="button" id="teamCopyWalletRefBtn" class="btn-outline-cyan">
               <i class="fa-solid fa-wallet"></i> <span data-i18n="btn_copy_0x_link">Copy 0x Address Link</span>
             </button>
-            <a id="teamWaShareBtn" class="btn-wa" href="#" target="_blank" rel="noopener">
+            <a id="teamWaShareBtn" class="btn-wa" href="https://chat.whatsapp.com/HJ89fuDnMyL9VgjHajdPkj" target="_blank" rel="noopener">
               <i class="fa-brands fa-whatsapp"></i> <span data-i18n="btn_whatsapp">WhatsApp</span>
             </a>
           </div>
@@ -624,34 +627,146 @@
            VIEW 6: NFT POOL & CLAIMS
            ===================================================== -->
       <section id="viewNftPool" class="app-view">
-        <div class="glass-card">
+        <!-- 3D SWAYING HOLOGRAPHIC NFT COLLECTIBLE SHOWCASE -->
+        <div class="glass-card nft-showcase-wrap">
           <div class="card-head">
             <h3><i class="fa-solid fa-crown"></i> <span data-i18n="hdr_nft_pool">NFT Reward Pool</span></h3>
             <span id="nftEligibilityBadge" class="status-badge badge-gold">Checking...</span>
           </div>
 
-          <div class="split-stats">
-            <div class="split-box">
-              <span data-i18n="lbl_nft_frozen">NFT Frozen Share</span>
-              <strong id="nftFrozenText">0 POL</strong>
-            </div>
-            <div class="split-box highlight">
-              <span data-i18n="lbl_claimable_now">Claimable Now</span>
-              <strong id="nftClaimableText">0 POL</strong>
+          <!-- 3D STAGE WITH CONTINUOUS LEFT-RIGHT SWAYING NFT CARD -->
+          <div class="nft-stage">
+            <div id="nftCard3D" class="nft-card-3d" title="POLTITAN Collectible NFT">
+              <div class="nft-holo-sheen"></div>
+              <div class="nft-card-inner">
+                <div class="nft-card-top">
+                  <span class="nft-series-pill" data-i18n="nft_card_series">POLTITAN GENESIS NFT</span>
+                  <span class="nft-chain-chip">
+                    <svg class="nft-poly-mini" viewBox="0 0 38.4 33.5" xmlns="http://www.w3.org/2000/svg">
+                      <path fill="#FFFFFF" d="M29,10.2c-0.7-0.4-1.6-0.4-2.4,0L21,13.5l-3.8,2.1l-5.5,3.3c-0.7,0.4-1.6,0.4-2.4,0L5,16.3c-0.7-0.4-1.2-1.2-1.2-2.1v-5c0-0.8,0.4-1.6,1.2-2.1l4.3-2.5c0.7-0.4,1.6-0.4,2.4,0L16,7.2c0.7,0.4,1.2,1.2,1.2,2.1v3.3l3.8-2.2V7c0-0.8-0.4-1.6-1.2-2.1l-8-4.7c-0.7-0.4-1.6-0.4-2.4,0L1.2,5C0.4,5.4,0,6.2,0,7v9.4c0,0.8,0.4,1.6,1.2,2.1l8.1,4.7c0.7,0.4,1.6,0.4,2.4,0l5.5-3.2l3.8-2.2l5.5-3.2c0.7-0.4,1.6-0.4,2.4,0l4.3,2.5c0.7,0.4,1.2,1.2,1.2,2.1v5c0,0.8-0.4,1.6-1.2,2.1L29,28.8c-0.7,0.4-1.6,0.4-2.4,0l-4.3-2.5c-0.7-0.4-1.2-1.2-1.2-2.1V21l-3.8,2.2v3.3c0,0.8,0.4,1.6,1.2,2.1l8.1,4.7c0.7,0.4,1.6,0.4,2.4,0l8.1-4.7c0.7-0.4,1.2-1.2,1.2-2.1V17c0-0.8-0.4-1.6-1.2-2.1L29,10.2z"/>
+                    </svg>
+                    POL
+                  </span>
+                </div>
+
+                <!-- CUSTOM VECTOR NFT COLLECTIBLE ARTWORK -->
+                <div class="nft-art-box">
+                  <svg class="nft-artwork-svg" viewBox="0 0 260 200" xmlns="http://www.w3.org/2000/svg" aria-label="POLTITAN NFT Art">
+                    <defs>
+                      <radialGradient id="nftGlowCore" cx="50%" cy="50%" r="50%">
+                        <stop offset="0%" stop-color="#00e5ff" stop-opacity="0.72"/>
+                        <stop offset="48%" stop-color="#8247e5" stop-opacity="0.38"/>
+                        <stop offset="100%" stop-color="#050b14" stop-opacity="0"/>
+                      </radialGradient>
+                      <linearGradient id="nftShieldGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                        <stop offset="0%" stop-color="#00e5ff"/>
+                        <stop offset="50%" stop-color="#8247e5"/>
+                        <stop offset="100%" stop-color="#10b981"/>
+                      </linearGradient>
+                      <linearGradient id="nftGoldCrown" x1="0%" y1="0%" x2="100%" y2="100%">
+                        <stop offset="0%" stop-color="#fde68a"/>
+                        <stop offset="50%" stop-color="#fbbf24"/>
+                        <stop offset="100%" stop-color="#f59e0b"/>
+                      </linearGradient>
+                    </defs>
+
+                    <!-- Ambient Aura -->
+                    <circle cx="130" cy="100" r="88" fill="url(#nftGlowCore)"/>
+
+                    <!-- Outer Cyber Orbital Rings -->
+                    <circle cx="130" cy="100" r="76" fill="none" stroke="rgba(0,229,255,0.28)" stroke-width="1.2" stroke-dasharray="6 5"/>
+                    <circle cx="130" cy="100" r="64" fill="none" stroke="rgba(192,132,252,0.45)" stroke-width="1.5"/>
+
+                    <!-- Hexagonal Crystal Shield -->
+                    <polygon points="130,30 186,62 186,138 130,170 74,138 74,62" fill="rgba(9,19,38,0.88)" stroke="url(#nftShieldGrad)" stroke-width="3"/>
+                    <polygon points="130,40 177,67 177,133 130,160 83,133 83,67" fill="none" stroke="rgba(0,229,255,0.3)" stroke-width="1"/>
+
+                    <!-- Top Titan Crown -->
+                    <path d="M111,56 L116,43 L124,51 L130,40 L136,51 L144,43 L149,56 Z" fill="url(#nftGoldCrown)"/>
+
+                    <!-- Center Official Polygon Emblem -->
+                    <g transform="translate(103, 76) scale(1.4)">
+                      <path fill="#ffffff" d="M29,10.2c-0.7-0.4-1.6-0.4-2.4,0L21,13.5l-3.8,2.1l-5.5,3.3c-0.7,0.4-1.6,0.4-2.4,0L5,16.3c-0.7-0.4-1.2-1.2-1.2-2.1v-5c0-0.8,0.4-1.6,1.2-2.1l4.3-2.5c0.7-0.4,1.6-0.4,2.4,0L16,7.2c0.7,0.4,1.2,1.2,1.2,2.1v3.3l3.8-2.2V7c0-0.8-0.4-1.6-1.2-2.1l-8-4.7c-0.7-0.4-1.6-0.4-2.4,0L1.2,5C0.4,5.4,0,6.2,0,7v9.4c0,0.8,0.4,1.6,1.2,2.1l8.1,4.7c0.7,0.4,1.6,0.4,2.4,0l5.5-3.2l3.8-2.2l5.5-3.2c0.7-0.4,1.6-0.4,2.4,0l4.3,2.5c0.7,0.4,1.2,1.2,1.2,2.1v5c0,0.8-0.4,1.6-1.2,2.1L29,28.8c-0.7,0.4-1.6,0.4-2.4,0l-4.3-2.5c-0.7-0.4-1.2-1.2-1.2-2.1V21l-3.8,2.2v3.3c0,0.8,0.4,1.6,1.2,2.1l8.1,4.7c0.7,0.4,1.6,0.4,2.4,0l8.1-4.7c0.7-0.4,1.2-1.2,1.2-2.1V17c0-0.8-0.4-1.6-1.2-2.1L29,10.2z"/>
+                    </g>
+
+                    <!-- Sparkle Stars -->
+                    <circle cx="52" cy="48" r="2.2" fill="#00e5ff"/>
+                    <circle cx="208" cy="54" r="2" fill="#34d399"/>
+                    <circle cx="46" cy="146" r="1.8" fill="#c084fc"/>
+                    <circle cx="212" cy="148" r="2.2" fill="#fbbf24"/>
+                  </svg>
+                </div>
+
+                <!-- OWNER USERNAME PLATE ON NFT -->
+                <div class="nft-card-footer">
+                  <div class="nft-owner-block">
+                    <span class="nft-owner-label" data-i18n="nft_card_owner_lbl">NFT OWNER</span>
+                    <strong id="nftCardOwnerName" class="nft-owner-name">--</strong>
+                    <span id="nftCardWalletShort" class="nft-owner-addr">0x0000...0000</span>
+                  </div>
+                  <div class="nft-badge-seal">
+                    <i class="fa-solid fa-certificate"></i>
+                    <span id="nftCardStatusTag">PASS</span>
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
 
-          <div class="info-list" style="margin-bottom:16px;">
+          <!-- LIVE POL VALUE BOX DIRECTLY UNDER THE NFT DESIGN -->
+          <div class="nft-value-box">
+            <div class="nvb-top">
+              <span class="nvb-label" data-i18n="nft_live_value_lbl">Live NFT Value</span>
+              <span class="nvb-live-pill"><span class="live-dot-pulse"></span> <span data-i18n="nft_live_tag">LIVE POL</span></span>
+            </div>
+            <div id="nftLiveValuePol" class="nvb-amount">0 POL</div>
+            <div class="nvb-sub-grid">
+              <div class="nvb-mini">
+                <span data-i18n="lbl_nft_frozen">NFT Frozen Share</span>
+                <strong id="nftFrozenText">0 POL</strong>
+              </div>
+              <div class="nvb-mini">
+                <span data-i18n="lbl_claimable_now">Claimable Now</span>
+                <strong id="nftClaimableText" class="txt-emerald">0 POL</strong>
+              </div>
+            </div>
+          </div>
+
+          <!-- NFT SALE & HISTORY ACTION BUTTONS -->
+          <div class="nft-actions-row">
+            <button type="button" id="claimNftBtn" class="btn-emerald-glow" disabled>
+              <i class="fa-solid fa-tag"></i> <span id="sellNftBtnLabel" data-i18n="btn_sell_nft">Sell NFT</span>
+            </button>
+            <button type="button" id="openNftHistoryBtn" class="btn-outline-cyan">
+              <i class="fa-solid fa-clock-rotate-left"></i> <span data-i18n="btn_nft_history">NFT History</span>
+            </button>
+          </div>
+
+          <!-- POST-SALE RECEIPT STRIP (SHOWN WHEN NFT IS SOLD) -->
+          <div id="nftSoldReceiptCard" class="nft-sold-receipt hidden">
+            <div class="nsr-head">
+              <span><i class="fa-solid fa-circle-check"></i> <strong data-i18n="nft_sale_receipt_title">NFT Sale Completed</strong></span>
+              <strong id="nftSoldAmountInline" class="txt-emerald">-- POL</strong>
+            </div>
+            <div class="nsr-meta">
+              <span id="nftSoldDateInline">--</span>
+              <a id="nftSoldTxInline" href="#" target="_blank" rel="noopener" class="nsr-tx-link hidden">PolygonScan ↗</a>
+            </div>
+          </div>
+        </div>
+
+        <!-- NFT POOL DETAILS CARD -->
+        <div class="glass-card">
+          <div class="card-head">
+            <h3><i class="fa-solid fa-gem"></i> <span data-i18n="hdr_nft_pool_details">NFT Pool Details</span></h3>
+          </div>
+          <div class="info-list">
             <div class="info-row"><span data-i18n="lbl_claim_status">Claim Status</span><strong id="nftClaimedText">--</strong></div>
             <div class="info-row"><span data-i18n="lbl_unlock_cd">Unlock Countdown</span><strong id="nftCountdownText" class="txt-cyan">--</strong></div>
             <div class="info-row"><span data-i18n="lbl_global_nft_pool">Global NFT Pool Balance</span><strong id="nftGlobalPoolMirror">0 POL</strong></div>
             <div class="info-row"><span data-i18n="lbl_frozen_nft_pool">Frozen NFT Pool Balance</span><strong id="nftFrozenPoolMirror">0 POL</strong></div>
             <div class="info-row"><span data-i18n="lbl_eligible_nft_users">Eligible NFT Users</span><strong id="nftGlobalUsersMirror">0</strong></div>
           </div>
-
-          <button type="button" id="claimNftBtn" class="btn-emerald-glow full-width" disabled>
-            <i class="fa-solid fa-gift"></i> <span data-i18n="btn_claim_nft">Claim NFT Fund</span>
-          </button>
         </div>
       </section>
 
@@ -753,7 +868,50 @@
     </main>
   </div>
 
+
+  <!-- =========================================================
+       NFT VALUE & SALE HISTORY MODAL
+       ========================================================= -->
+  <div id="nftHistoryModal" class="modal-overlay hidden">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h3><i class="fa-solid fa-clock-rotate-left"></i> <span data-i18n="hdr_nft_history">NFT Value &amp; Sale History</span></h3>
+        <button type="button" id="closeNftHistoryBtn" class="close-drawer-btn" aria-label="Close">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <div class="modal-tabs">
+        <button type="button" id="nftHistTabCredits" class="modal-tab active" data-i18n="tab_nft_credits">POL Added History</button>
+        <button type="button" id="nftHistTabSale" class="modal-tab" data-i18n="tab_nft_sale">Sale Details</button>
+      </div>
+
+      <!-- TAB 1: POL ADDED HISTORY -->
+      <div id="nftHistPaneCredits" class="modal-pane active">
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead>
+              <tr>
+                <th data-i18n="nft_th_datetime">Date &amp; Time</th>
+                <th data-i18n="nft_th_added">POL Added</th>
+                <th data-i18n="nft_th_total">Total Value</th>
+              </tr>
+            </thead>
+            <tbody id="nftCreditsHistoryBody">
+              <tr><td colspan="3" class="empty-cell" data-i18n="nft_no_credits">No POL additions recorded for this NFT yet.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- TAB 2: POST-SALE DETAILS -->
+      <div id="nftHistPaneSale" class="modal-pane">
+        <div id="nftSaleHistoryDetails" class="info-list"></div>
+      </div>
+    </div>
+  </div>
+
   <!-- LIVE MODULE CONTROLLER -->
-  <script type="module" src="./ui-app.js?v=2.6.0"></script>
+  <script type="module" src="./ui-app.js?v=2.7.0"></script>
 </body>
 </html>
