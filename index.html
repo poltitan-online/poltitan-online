@@ -15,7 +15,7 @@
   <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet" />
   <!-- Google Fonts -->
   <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./style.css?v=2.9.0" />
+  <link rel="stylesheet" href="./style.css?v=3.0.0" />
 </head>
 <body>
 
@@ -214,22 +214,11 @@
         <button type="button" class="menu-item" data-view="viewWithdraw">
           <i class="fa-solid fa-wallet"></i> <span data-i18n="nav_withdraw">Withdraw &amp; Earnings</span>
         </button>
+        <button type="button" class="menu-item" data-view="viewRoyalty">
+          <i class="fa-solid fa-award"></i> <span data-i18n="nav_royalty">Royalty Income</span>
+        </button>
         <button type="button" class="menu-item" data-view="viewRetopup">
           <i class="fa-solid fa-rocket"></i> <span data-i18n="nav_retopup">Re-Topup &amp; Repurchase</span>
-        </button>
-
-        <div class="nav-group-label" data-i18n="nav_grp_history">History &amp; Reports</div>
-        <button type="button" class="menu-item" data-view="viewHistory" data-hist-tab="directIncome">
-          <i class="fa-solid fa-hand-holding-dollar"></i> <span data-i18n="nav_hist_direct_inc">Direct Income History</span>
-        </button>
-        <button type="button" class="menu-item" data-view="viewHistory" data-hist-tab="directIds">
-          <i class="fa-solid fa-address-book"></i> <span data-i18n="nav_hist_direct_ids">Direct IDs History</span>
-        </button>
-        <button type="button" class="menu-item" data-view="viewHistory" data-hist-tab="withdrawals">
-          <i class="fa-solid fa-money-bill-transfer"></i> <span data-i18n="nav_hist_withdraw">Withdrawals History</span>
-        </button>
-        <button type="button" class="menu-item" data-view="viewHistory" data-hist-tab="retopups">
-          <i class="fa-solid fa-clock-rotate-left"></i> <span data-i18n="nav_hist_retopup">Re-Topup History</span>
         </button>
 
         <div class="nav-group-label" data-i18n="nav_grp_team">Team &amp; Pools</div>
@@ -239,9 +228,9 @@
         <button type="button" class="menu-item" data-view="viewNftPool">
           <i class="fa-solid fa-crown"></i> <span data-i18n="nav_nft_pool">NFT Pool &amp; Claims</span>
         </button>
-        <a class="menu-item menu-link-wa" href="https://chat.whatsapp.com/HJ89fuDnMyL9VgjHajdPkj" target="_blank" rel="noopener">
+        <button type="button" id="menuWaGroupBtn" class="menu-item menu-link-wa">
           <i class="fa-brands fa-whatsapp"></i> <span data-i18n="nav_wa_group">WhatsApp Group</span>
-        </a>
+        </button>
 
         <div class="nav-group-label" data-i18n="nav_grp_protocol">Protocol</div>
         <button type="button" class="menu-item" data-view="viewProtocol">
@@ -424,9 +413,9 @@
             <button type="button" id="copyWalletRefBtn" class="btn-outline-cyan">
               <i class="fa-solid fa-wallet"></i> <span data-i18n="btn_copy_0x_link">Copy 0x Address Link</span>
             </button>
-            <a id="waShareBtn" class="btn-wa" href="https://chat.whatsapp.com/HJ89fuDnMyL9VgjHajdPkj" target="_blank" rel="noopener">
+            <button type="button" id="waShareBtn" class="btn-wa">
               <i class="fa-brands fa-whatsapp"></i> <span data-i18n="btn_whatsapp">WhatsApp</span>
-            </a>
+            </button>
           </div>
         </div>
       </section>
@@ -488,165 +477,17 @@
             </button>
           </div>
 
+          <div id="genActiveHighlightBanner" class="inline-alert gen-green-banner hidden">
+            <span><i class="fa-solid fa-circle-check"></i> <span data-i18n="ld_active_green_note">Green highlighted cards indicate Active IDs in Genealogy.</span></span>
+          </div>
+
           <!-- LEVEL-BY-LEVEL INTERACTIVE VISUAL TREE -->
           <div id="genTreeLevelsWrap" class="gen-tree-wrap"></div>
         </div>
       </section>
 
       <!-- =====================================================
-           VIEW: ACCOUNT HISTORY & REPORTS (4 COMPLETE HISTORIES)
-           ===================================================== -->
-      <section id="viewHistory" class="app-view">
-        <div class="glass-card">
-          <div class="card-head">
-            <h3><i class="fa-solid fa-clock-rotate-left"></i> <span data-i18n="hdr_history_hub">Account History &amp; Reports</span></h3>
-            <button type="button" id="refreshHistoryBtn" class="btn-mini-cyan">
-              <i class="fa-solid fa-rotate"></i> <span data-i18n="btn_refresh_hist">Refresh</span>
-            </button>
-          </div>
-
-          <!-- 4 HISTORY SUB-TABS -->
-          <div class="hist-tabs-grid">
-            <button type="button" class="hist-tab active" id="histTabDirectInc" data-htab="directIncome">
-              <i class="fa-solid fa-hand-holding-dollar"></i> <span data-i18n="hist_tab_direct_inc">Direct Income</span>
-            </button>
-            <button type="button" class="hist-tab" id="histTabDirectIds" data-htab="directIds">
-              <i class="fa-solid fa-users"></i> <span data-i18n="hist_tab_direct_ids">Direct IDs</span>
-            </button>
-            <button type="button" class="hist-tab" id="histTabWithdraw" data-htab="withdrawals">
-              <i class="fa-solid fa-money-bill-transfer"></i> <span data-i18n="hist_tab_withdraw">Withdrawals</span>
-            </button>
-            <button type="button" class="hist-tab" id="histTabRetopup" data-htab="retopups">
-              <i class="fa-solid fa-rocket"></i> <span data-i18n="hist_tab_retopup">Re-Topup</span>
-            </button>
-          </div>
-
-          <!-- LOADING INDICATOR -->
-          <div id="histLoadingBar" class="scan-progress hidden">
-            <i class="fa-solid fa-spinner fa-spin"></i>
-            <span data-i18n="hist_loading">Syncing on-chain history from Polygon...</span>
-          </div>
-
-          <!-- PANE 1: ALL DIRECT INCOME DETAILS HISTORY -->
-          <div id="histPaneDirectIncome" class="hist-pane active">
-            <div class="split-stats">
-              <div class="split-box highlight">
-                <span data-i18n="hist_lbl_total_direct_inc">Total Direct Income</span>
-                <strong id="histTotalDirectIncPol">0 POL</strong>
-              </div>
-              <div class="split-box">
-                <span data-i18n="hist_lbl_entries">Records</span>
-                <strong id="histDirectIncCount">0</strong>
-              </div>
-            </div>
-            <div class="table-wrap">
-              <table class="data-table">
-                <thead>
-                  <tr>
-                    <th data-i18n="nft_th_datetime">Date &amp; Time</th>
-                    <th data-i18n="hist_th_source">From / Details</th>
-                    <th data-i18n="hist_th_amount">Amount</th>
-                    <th data-i18n="hist_th_tx">Tx</th>
-                  </tr>
-                </thead>
-                <tbody id="histDirectIncBody">
-                  <tr><td colspan="4" class="empty-cell" data-i18n="hist_empty_direct_inc">No direct income records found yet.</td></tr>
-                </tbody>
-              </table>
-            </div>
-          </div>
-
-          <!-- PANE 2: ALL DIRECT ID DETAILS HISTORY -->
-          <div id="histPaneDirectIds" class="hist-pane">
-            <div class="split-stats">
-              <div class="split-box">
-                <span data-i18n="hist_lbl_total_directs">Total Direct IDs</span>
-                <strong id="histTotalDirectIds">0</strong>
-              </div>
-              <div class="split-box highlight">
-                <span data-i18n="hist_lbl_active_directs">Active Direct IDs</span>
-                <strong id="histActiveDirectIds">0</strong>
-              </div>
-            </div>
-            <div class="table-wrap">
-              <table class="data-table">
-                <thead>
-                  <tr>
-                    <th data-i18n="lt_th_id">ID / User</th>
-                    <th data-i18n="lt_th_status">Status</th>
-                    <th data-i18n="hist_th_cap">5x Cap</th>
-                    <th data-i18n="nft_th_datetime">Date &amp; Time</th>
-                  </tr>
-                </thead>
-                <tbody id="histDirectIdsBody">
-                  <tr><td colspan="4" class="empty-cell" data-i18n="hist_empty_direct_ids">No direct IDs registered under your referral yet.</td></tr>
-                </tbody>
-              </table>
-            </div>
-          </div>
-
-          <!-- PANE 3: ALL WITHDRAWALS DETAILS HISTORY -->
-          <div id="histPaneWithdrawals" class="hist-pane">
-            <div class="split-stats">
-              <div class="split-box highlight">
-                <span data-i18n="hist_lbl_total_withdrawn">Total Withdrawn</span>
-                <strong id="histTotalWithdrawnPol">0 POL</strong>
-              </div>
-              <div class="split-box">
-                <span data-i18n="hist_lbl_entries">Records</span>
-                <strong id="histWithdrawCount">0</strong>
-              </div>
-            </div>
-            <div class="table-wrap">
-              <table class="data-table">
-                <thead>
-                  <tr>
-                    <th data-i18n="nft_th_datetime">Date &amp; Time</th>
-                    <th data-i18n="hist_th_type">Type</th>
-                    <th data-i18n="hist_th_amount">Amount</th>
-                    <th data-i18n="hist_th_tx">Tx</th>
-                  </tr>
-                </thead>
-                <tbody id="histWithdrawBody">
-                  <tr><td colspan="4" class="empty-cell" data-i18n="hist_empty_withdraw">No withdrawal transactions found yet.</td></tr>
-                </tbody>
-              </table>
-            </div>
-          </div>
-
-          <!-- PANE 4: ALL RE-TOPUP DETAILS HISTORY -->
-          <div id="histPaneRetopups" class="hist-pane">
-            <div class="split-stats">
-              <div class="split-box highlight">
-                <span data-i18n="hist_lbl_total_retopup">Total Re-Topup</span>
-                <strong id="histTotalRetopupPol">0 POL</strong>
-              </div>
-              <div class="split-box">
-                <span data-i18n="hist_lbl_entries">Records</span>
-                <strong id="histRetopupCount">0</strong>
-              </div>
-            </div>
-            <div class="table-wrap">
-              <table class="data-table">
-                <thead>
-                  <tr>
-                    <th data-i18n="nft_th_datetime">Date &amp; Time</th>
-                    <th data-i18n="hist_th_amount">Amount</th>
-                    <th data-i18n="hist_th_split">Repurchase / Fresh</th>
-                    <th data-i18n="hist_th_tx">Tx</th>
-                  </tr>
-                </thead>
-                <tbody id="histRetopupBody">
-                  <tr><td colspan="4" class="empty-cell" data-i18n="hist_empty_retopup">No re-topup transactions found yet.</td></tr>
-                </tbody>
-              </table>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <!-- =====================================================
-           VIEW 2: DAILY LEVEL TREE & TITAN GENEALOGY (L1 - L11)
+           VIEW 2: DAILY LEVEL ACTIVE / TITAN INCOME (4-COLUMN TABLE)
            ===================================================== -->
       <section id="viewLevelTree" class="app-view">
         <div class="glass-card">
@@ -658,7 +499,7 @@
           </div>
           <p class="muted-text" data-i18n="desc_level_tree">Track every ID across your genealogy levels (L1–L11), active status, total Titans, and payment progress (50-day cycle).</p>
 
-          <!-- SUMMARY STATS FOR DAILY LEVEL TREE -->
+          <!-- SUMMARY STATS -->
           <div class="kpi-grid" style="margin-bottom:14px;">
             <div class="kpi-card static-card">
               <span class="kpi-label" data-i18n="lt_my_titans">My Active Titans</span>
@@ -673,7 +514,7 @@
             <div class="kpi-card static-card">
               <span class="kpi-label" data-i18n="lt_genealogy_ids">Genealogy IDs</span>
               <strong class="kpi-val" id="ltTotalGenealogyIds">0</strong>
-              <span class="kpi-sub">L1 – L11 Tree</span>
+              <span class="kpi-sub">L2 – L11 Titan Levels</span>
             </div>
             <div class="kpi-card static-card">
               <span class="kpi-label" data-i18n="lt_active_ids">Active IDs</span>
@@ -682,20 +523,70 @@
             </div>
           </div>
 
-          <!-- ON-CHAIN TITAN COUNT STRIP (L2 - L11) -->
-          <div id="titansLevelsGrid" class="levels-compact-grid"></div>
-
-          <!-- LEVEL FILTER PILLS (ALL, L1 - L11) -->
-          <div id="levelFilterBar" class="level-filter-bar"></div>
-
           <!-- SCAN PROGRESS BAR -->
           <div id="treeScanProgress" class="scan-progress hidden">
             <i class="fa-solid fa-spinner fa-spin"></i>
             <span id="treeScanProgressText" data-i18n="lt_scanning">Scanning genealogy levels on Polygon...</span>
           </div>
 
-          <!-- LEVEL-BY-LEVEL GENEALOGY LIST -->
-          <div id="genealogyLevelsContainer" class="genealogy-levels-wrap"></div>
+          <!-- 4-COLUMN LEVEL TABLE (L2 - L11: Level | Total IDs | Active IDs | 50d Balance Click Here) -->
+          <div class="table-wrap lt-matrix-wrap">
+            <table class="data-table lt-matrix-table">
+              <thead>
+                <tr>
+                  <th data-i18n="lt_col_level">Level</th>
+                  <th class="th-center" data-i18n="lt_col_total_ids">Total IDs</th>
+                  <th class="th-center" data-i18n="lt_col_active_ids">Active IDs</th>
+                  <th class="th-center" data-i18n="lt_col_balance_days">50d Balance</th>
+                </tr>
+              </thead>
+              <tbody id="ltMatrixBody">
+                <tr><td colspan="4" class="empty-cell" data-i18n="lt_scanning">Scanning genealogy levels on Polygon...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- =====================================================
+           VIEW 2B: LEVEL DETAILS NEXT PAGE (TOTAL / ACTIVE / 50D BALANCE)
+           ===================================================== -->
+      <section id="viewLevelDetail" class="app-view">
+        <div class="glass-card">
+          <div class="ld-top-actions">
+            <button type="button" id="ldBackBtn" class="btn-outline-cyan">
+              <i class="fa-solid fa-arrow-left"></i> <span data-i18n="ld_back_levels">Back to Levels</span>
+            </button>
+            <button type="button" id="ldOpenGenealogyBtn" class="btn-emerald-glow">
+              <i class="fa-solid fa-diagram-project"></i> <span data-i18n="ld_open_genealogy">Open in Genealogy</span>
+            </button>
+          </div>
+
+          <div class="card-head" style="margin-top:12px;">
+            <h3><i class="fa-solid fa-layer-group"></i> <span id="ldPageTitle">Level Details</span></h3>
+            <span id="ldCountBadge" class="mini-badge emerald">0 IDs</span>
+          </div>
+
+          <!-- QUICK MODE SWITCHER ON DETAIL PAGE -->
+          <div class="ld-mode-pills">
+            <button type="button" class="lvl-pill" id="ldModeAllBtn" data-ldmode="all" data-i18n="ld_mode_all">All IDs</button>
+            <button type="button" class="lvl-pill" id="ldModeActiveBtn" data-ldmode="active" data-i18n="ld_mode_active">Active IDs</button>
+            <button type="button" class="lvl-pill" id="ldModeBalanceBtn" data-ldmode="balance" data-i18n="ld_mode_balance">50-Day Balance Schedule</button>
+          </div>
+
+          <div id="ldEnrichProgress" class="scan-progress hidden">
+            <i class="fa-solid fa-spinner fa-spin"></i>
+            <span data-i18n="hist_loading">Syncing on-chain history from Polygon...</span>
+          </div>
+
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead id="ldTableHead"></thead>
+              <tbody id="ldTableBody">
+                <tr><td colspan="4" class="empty-cell" data-i18n="lt_no_ids">No IDs found in this level yet.</td></tr>
+              </tbody>
+            </table>
+          </div>
         </div>
       </section>
 
@@ -742,6 +633,104 @@
             <button type="button" id="syncAccountBtn" class="btn-primary-glow" style="white-space:nowrap;" data-i18n="btn_sync_days">Sync Days</button>
           </div>
         </div>
+
+        <!-- COLLAPSIBLE WITHDRAWALS HISTORY AT BOTTOM OF WITHDRAWALS PAGE -->
+        <div class="glass-card hist-accordion-card">
+          <button type="button" class="hist-acc-toggle" data-hist-toggle="withdrawals">
+            <span><i class="fa-solid fa-clock-rotate-left"></i> <span data-i18n="btn_withdraw_history">Withdrawals History</span></span>
+            <span class="hist-acc-right"><span data-i18n="btn_history">History</span> <i class="fa-solid fa-chevron-down hist-chevron"></i></span>
+          </button>
+          <div id="histBodyWrap_withdrawals" class="hist-acc-body hidden">
+            <div class="split-stats" style="margin-top:12px;">
+              <div class="split-box highlight">
+                <span data-i18n="hist_lbl_total_withdrawn">Total Withdrawn</span>
+                <strong id="histTotalWithdrawnPol">0 POL</strong>
+              </div>
+              <div class="split-box">
+                <span data-i18n="hist_lbl_entries">Records</span>
+                <strong id="histWithdrawCount">0</strong>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th data-i18n="nft_th_datetime">Date &amp; Time</th>
+                    <th data-i18n="hist_th_type">Type</th>
+                    <th data-i18n="hist_th_amount">Amount</th>
+                    <th data-i18n="hist_th_tx">Tx</th>
+                  </tr>
+                </thead>
+                <tbody id="histWithdrawBody">
+                  <tr><td colspan="4" class="empty-cell" data-i18n="hist_empty_withdraw">No withdrawal transactions found yet.</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- =====================================================
+           VIEW 3B: ROYALTY INCOME PAGE + COLLAPSIBLE HISTORY AT BOTTOM
+           ===================================================== -->
+      <section id="viewRoyalty" class="app-view">
+        <div class="glass-card">
+          <div class="card-head">
+            <h3><i class="fa-solid fa-award"></i> <span data-i18n="hdr_royalty_income">Royalty Income</span></h3>
+            <span class="mini-badge emerald" data-i18n="status_active">Active</span>
+          </div>
+          <p class="muted-text" data-i18n="desc_royalty_income">Track your live pending royalty rewards and global royalty pool status. Pending royalty is settled automatically when you withdraw.</p>
+
+          <div class="split-stats">
+            <div class="split-box highlight">
+              <span data-i18n="lbl_pending_royalty">Pending Royalty</span>
+              <strong id="royPendingPol">0 POL</strong>
+            </div>
+            <div class="split-box">
+              <span data-i18n="lbl_royalty_achievers">Royalty Achievers</span>
+              <strong id="royGlobalAchievers">0</strong>
+            </div>
+          </div>
+
+          <button type="button" class="btn-emerald-glow full-width" data-jump="viewWithdraw">
+            <i class="fa-solid fa-hand-holding-dollar"></i> <span data-i18n="btn_withdraw">Withdraw</span>
+          </button>
+        </div>
+
+        <!-- COLLAPSIBLE ROYALTY HISTORY AT BOTTOM OF ROYALTY PAGE -->
+        <div class="glass-card hist-accordion-card">
+          <button type="button" class="hist-acc-toggle" data-hist-toggle="royalty">
+            <span><i class="fa-solid fa-clock-rotate-left"></i> <span data-i18n="btn_royalty_history">Royalty History</span></span>
+            <span class="hist-acc-right"><span data-i18n="btn_history">History</span> <i class="fa-solid fa-chevron-down hist-chevron"></i></span>
+          </button>
+          <div id="histBodyWrap_royalty" class="hist-acc-body hidden">
+            <div class="split-stats" style="margin-top:12px;">
+              <div class="split-box highlight">
+                <span data-i18n="hist_lbl_total_royalty">Current Pending Royalty</span>
+                <strong id="histTotalRoyaltyPol">0 POL</strong>
+              </div>
+              <div class="split-box">
+                <span data-i18n="hist_lbl_entries">Records</span>
+                <strong id="histRoyaltyCount">0</strong>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th data-i18n="nft_th_datetime">Date &amp; Time</th>
+                    <th data-i18n="hist_th_type">Type</th>
+                    <th data-i18n="hist_th_amount">Amount</th>
+                    <th data-i18n="hist_th_tx">Tx</th>
+                  </tr>
+                </thead>
+                <tbody id="histRoyaltyBody">
+                  <tr><td colspan="4" class="empty-cell" data-i18n="hist_empty_royalty">No royalty income entries recorded yet.</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
       </section>
 
       <!-- =====================================================
@@ -785,6 +774,41 @@
           </button>
         </div>
 
+        <!-- COLLAPSIBLE RE-TOPUP HISTORY -->
+        <div class="glass-card hist-accordion-card">
+          <button type="button" class="hist-acc-toggle" data-hist-toggle="retopups">
+            <span><i class="fa-solid fa-clock-rotate-left"></i> <span data-i18n="btn_retopup_history">Re-Topup History</span></span>
+            <span class="hist-acc-right"><span data-i18n="btn_history">History</span> <i class="fa-solid fa-chevron-down hist-chevron"></i></span>
+          </button>
+          <div id="histBodyWrap_retopups" class="hist-acc-body hidden">
+            <div class="split-stats" style="margin-top:12px;">
+              <div class="split-box highlight">
+                <span data-i18n="hist_lbl_total_retopup">Total Re-Topup</span>
+                <strong id="histTotalRetopupPol">0 POL</strong>
+              </div>
+              <div class="split-box">
+                <span data-i18n="hist_lbl_entries">Records</span>
+                <strong id="histRetopupCount">0</strong>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th data-i18n="nft_th_datetime">Date &amp; Time</th>
+                    <th data-i18n="hist_th_amount">Amount</th>
+                    <th data-i18n="hist_th_split">Repurchase / Fresh</th>
+                    <th data-i18n="hist_th_tx">Tx</th>
+                  </tr>
+                </thead>
+                <tbody id="histRetopupBody">
+                  <tr><td colspan="4" class="empty-cell" data-i18n="hist_empty_retopup">No re-topup transactions found yet.</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
         <div class="glass-card">
           <div class="card-head">
             <h3><i class="fa-solid fa-paper-plane"></i> <span data-i18n="hdr_transfer_rep">Transfer Repurchase POL</span></h3>
@@ -808,6 +832,41 @@
             <i class="fa-solid fa-share"></i> <span data-i18n="btn_transfer_rep">Transfer Repurchase POL</span>
           </button>
         </div>
+
+        <!-- COLLAPSIBLE ID-TO-ID REPURCHASE TRANSFER HISTORY -->
+        <div class="glass-card hist-accordion-card">
+          <button type="button" class="hist-acc-toggle" data-hist-toggle="transfers">
+            <span><i class="fa-solid fa-clock-rotate-left"></i> <span data-i18n="btn_transfer_history">ID-to-ID Transfer History</span></span>
+            <span class="hist-acc-right"><span data-i18n="btn_history">History</span> <i class="fa-solid fa-chevron-down hist-chevron"></i></span>
+          </button>
+          <div id="histBodyWrap_transfers" class="hist-acc-body hidden">
+            <div class="split-stats" style="margin-top:12px;">
+              <div class="split-box highlight">
+                <span data-i18n="hist_lbl_total_transferred">Total Transferred</span>
+                <strong id="histTotalTransferPol">0 POL</strong>
+              </div>
+              <div class="split-box">
+                <span data-i18n="hist_lbl_entries">Records</span>
+                <strong id="histTransferCount">0</strong>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th data-i18n="nft_th_datetime">Date &amp; Time</th>
+                    <th data-i18n="hist_th_recipient">Recipient ID</th>
+                    <th data-i18n="hist_th_amount">Amount</th>
+                    <th data-i18n="hist_th_tx">Tx</th>
+                  </tr>
+                </thead>
+                <tbody id="histTransferBody">
+                  <tr><td colspan="4" class="empty-cell" data-i18n="hist_empty_transfer">No ID-to-ID repurchase fund transfers found yet.</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
       </section>
 
       <!-- =====================================================
@@ -826,9 +885,9 @@
             <button type="button" id="teamCopyWalletRefBtn" class="btn-outline-cyan">
               <i class="fa-solid fa-wallet"></i> <span data-i18n="btn_copy_0x_link">Copy 0x Address Link</span>
             </button>
-            <a id="teamWaShareBtn" class="btn-wa" href="https://chat.whatsapp.com/HJ89fuDnMyL9VgjHajdPkj" target="_blank" rel="noopener">
+            <button type="button" id="teamWaShareBtn" class="btn-wa">
               <i class="fa-brands fa-whatsapp"></i> <span data-i18n="btn_whatsapp">WhatsApp</span>
-            </a>
+            </button>
           </div>
         </div>
 
@@ -850,6 +909,76 @@
                 <tr><td colspan="3" class="empty-cell" data-i18n="empty_directs">No direct referrals yet. Share your referral link to build your team.</td></tr>
               </tbody>
             </table>
+          </div>
+        </div>
+
+        <!-- COLLAPSIBLE DIRECT INCOME HISTORY AT BOTTOM OF DIRECT PAGE -->
+        <div class="glass-card hist-accordion-card">
+          <button type="button" class="hist-acc-toggle" data-hist-toggle="directIncome">
+            <span><i class="fa-solid fa-hand-holding-dollar"></i> <span data-i18n="btn_direct_inc_history">Direct Income History</span></span>
+            <span class="hist-acc-right"><span data-i18n="btn_history">History</span> <i class="fa-solid fa-chevron-down hist-chevron"></i></span>
+          </button>
+          <div id="histBodyWrap_directIncome" class="hist-acc-body hidden">
+            <div class="split-stats" style="margin-top:12px;">
+              <div class="split-box highlight">
+                <span data-i18n="hist_lbl_total_direct_inc">Total Direct Income</span>
+                <strong id="histTotalDirectIncPol">0 POL</strong>
+              </div>
+              <div class="split-box">
+                <span data-i18n="hist_lbl_entries">Records</span>
+                <strong id="histDirectIncCount">0</strong>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th data-i18n="nft_th_datetime">Date &amp; Time</th>
+                    <th data-i18n="hist_th_source">From / Details</th>
+                    <th data-i18n="hist_th_amount">Amount</th>
+                    <th data-i18n="hist_th_tx">Tx</th>
+                  </tr>
+                </thead>
+                <tbody id="histDirectIncBody">
+                  <tr><td colspan="4" class="empty-cell" data-i18n="hist_empty_direct_inc">No direct income records found yet.</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- COLLAPSIBLE DIRECT IDS DETAILS HISTORY -->
+        <div class="glass-card hist-accordion-card">
+          <button type="button" class="hist-acc-toggle" data-hist-toggle="directIds">
+            <span><i class="fa-solid fa-address-book"></i> <span data-i18n="btn_direct_ids_history">Direct IDs History</span></span>
+            <span class="hist-acc-right"><span data-i18n="btn_history">History</span> <i class="fa-solid fa-chevron-down hist-chevron"></i></span>
+          </button>
+          <div id="histBodyWrap_directIds" class="hist-acc-body hidden">
+            <div class="split-stats" style="margin-top:12px;">
+              <div class="split-box">
+                <span data-i18n="hist_lbl_total_directs">Total Direct IDs</span>
+                <strong id="histTotalDirectIds">0</strong>
+              </div>
+              <div class="split-box highlight">
+                <span data-i18n="hist_lbl_active_directs">Active Direct IDs</span>
+                <strong id="histActiveDirectIds">0</strong>
+              </div>
+            </div>
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th data-i18n="lt_th_id">ID / User</th>
+                    <th data-i18n="lt_th_status">Status</th>
+                    <th data-i18n="hist_th_cap">5x Cap</th>
+                    <th data-i18n="nft_th_datetime">Date &amp; Time</th>
+                  </tr>
+                </thead>
+                <tbody id="histDirectIdsBody">
+                  <tr><td colspan="4" class="empty-cell" data-i18n="hist_empty_direct_ids">No direct IDs registered under your referral yet.</td></tr>
+                </tbody>
+              </table>
+            </div>
           </div>
         </div>
       </section>
@@ -1161,7 +1290,41 @@
     </div>
   </div>
 
+
+  <!-- =========================================================
+       WHATSAPP GROUP BOTTOM SHEET (OPENS NATIVE APP WITHOUT LOGOUT)
+       ========================================================= -->
+  <div id="waBottomSheet" class="wa-sheet-overlay hidden">
+    <div class="wa-sheet-card">
+      <div class="wa-sheet-handle"></div>
+      <div class="wa-sheet-head">
+        <h3 data-i18n="wa_sheet_title">Official POLTITAN WhatsApp Group</h3>
+        <button type="button" id="closeWaSheetBtn" class="close-drawer-btn" aria-label="Close">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      <p class="muted-text" style="text-align:center;" data-i18n="wa_sheet_desc">Tap the WhatsApp logo below to open WhatsApp directly and join the group without leaving your dashboard.</p>
+
+      <!-- PROMINENT CLICKABLE WHATSAPP LOGO LAUNCHER -->
+      <button type="button" id="waNativeLaunchBtn" class="wa-logo-launcher">
+        <span class="wa-logo-circle">
+          <i class="fa-brands fa-whatsapp"></i>
+        </span>
+        <span class="wa-launcher-text" data-i18n="wa_btn_open_app">Tap to Open WhatsApp Group</span>
+      </button>
+
+      <div class="wa-sheet-alt-row">
+        <a id="waWebFallbackBtn" class="btn-outline-cyan" href="https://chat.whatsapp.com/HJ89fuDnMyL9VgjHajdPkj" target="_blank" rel="noopener noreferrer" style="text-decoration:none;">
+          <i class="fa-solid fa-arrow-up-right-from-square"></i> <span data-i18n="wa_btn_web">Open Invite Link</span>
+        </a>
+        <button type="button" id="waCopyLinkBtn" class="btn-outline-cyan">
+          <i class="fa-regular fa-copy"></i> <span data-i18n="wa_btn_copy">Copy Group Link</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
   <!-- LIVE MODULE CONTROLLER -->
-  <script type="module" src="./ui-app.js?v=2.9.0"></script>
+  <script type="module" src="./ui-app.js?v=3.0.0"></script>
 </body>
 </html>
