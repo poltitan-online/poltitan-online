@@ -1,8 +1,6 @@
 /* =========================================================
-   POLTITAN ONLINE v2 — UI CONTROLLER & WEB3 BRIDGE
+   POLTITAN ONLINE v2 — UI CONTROLLER & WEB3 BRIDGE (FIXED REF LINK)
    Contract: 0xa45Dc132044a85D1d5879943B65f6944Be62145f (Polygon)
-   NOTE: Replace CONTRACT_ABI_BRIDGE below with your exact config.js
-   ABI & connect your app.js functions before final live push.
    ========================================================= */
 
 const CONTRACT_ADDRESS = "0xa45Dc132044a85D1d5879943B65f6944Be62145f";
@@ -103,7 +101,7 @@ window.connectAndLogin = async function () {
     isViewOnlyMode = false;
 
     enterAppShell({
-      userId: "Synced",
+      userId: currentWallet.slice(0, 6) + "..." + currentWallet.slice(-4),
       username: "@ConnectedUser",
       wallet: currentWallet,
       modeText: "Connected • Polygon Mainnet",
@@ -114,7 +112,7 @@ window.connectAndLogin = async function () {
       titanLevel: 1,
       nftClaimable: 0
     });
-    showToast("Wallet connected! Exact config.js + app.js ABI jodne par live stats load honge.");
+    showToast("Wallet connected! Referral link me aapka wallet address set ho gaya hai.");
   } catch (err) {
     showToast(err.message || "Wallet connect failed");
   }
@@ -128,10 +126,11 @@ window.previewByIdOrWallet = function () {
   }
   isDemoMode = false;
   isViewOnlyMode = true;
+  const isAddr = /^0x[a-fA-F0-9]{40}$/.test(val);
   enterAppShell({
-    userId: val.startsWith("0x") ? "Wallet View" : "#" + val,
-    username: val.startsWith("0x") ? "@PreviewWallet" : "@User_" + val,
-    wallet: val.startsWith("0x") ? val : "0xa45Dc132044a85D1d5879943B65f6944Be62145f",
+    userId: isAddr ? val.slice(0, 6) + "..." + val.slice(-4) : "#" + val,
+    username: isAddr ? "@PreviewWallet" : "@User_" + val,
+    wallet: isAddr ? val : "0xa45Dc132044a85D1d5879943B65f6944Be62145f",
     modeText: "View-Only Mode (Read Only)",
     earnedGross: 340,
     capMax: 1000,
@@ -195,7 +194,9 @@ function enterAppShell(data) {
   document.getElementById("nftPoolBalance").textContent = "1,250.00 POL";
   document.getElementById("nftClaimableText").textContent = data.nftClaimable.toFixed(2) + " POL";
 
-  const cleanRef = data.userId.replace("#", "");
+  // Use full connected 0x wallet address in referral link when available
+  const isFullWallet = /^0x[a-fA-F0-9]{40}$/.test(data.wallet || "");
+  const cleanRef = isFullWallet ? data.wallet : data.userId.replace("#", "");
   const refUrl = `https://poltitan.online/?ref=${encodeURIComponent(cleanRef)}`;
   document.getElementById("quickRefLink").value = refUrl;
   document.getElementById("teamRefLink").value = refUrl;
