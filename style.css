@@ -1871,3 +1871,326 @@ button:disabled { opacity: 0.45; cursor: not-allowed !important; }
 }
 .hist-pane { display: none; }
 .hist-pane.active { display: block; }
+
+/* =========================================================
+   v2.9 360-DEGREE 3D SOLID SLAB NFT + CLEAN DETAILS + BIG SALE BUTTON
+   ========================================================= */
+.nft-slab-stage {
+  perspective: 1200px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 16px 0 22px;
+  overflow: visible;
+}
+
+.nft-slab-float {
+  animation: nftFloatUpDown 4.2s ease-in-out infinite;
+  transform-style: preserve-3d;
+}
+
+@keyframes nftFloatUpDown {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(-7px); }
+}
+
+.nft-slab-spinner {
+  position: relative;
+  width: 236px;
+  height: 340px;
+  transform-style: preserve-3d;
+  animation: nftSpin360 7.2s linear infinite;
+  cursor: pointer;
+}
+
+.nft-slab-spinner.paused {
+  animation-play-state: paused;
+}
+
+@keyframes nftSpin360 {
+  0%   { transform: rotateY(0deg); }
+  100% { transform: rotateY(360deg); }
+}
+
+.nft-slab-slice {
+  position: absolute;
+  inset: 0;
+  border-radius: 22px;
+  background: linear-gradient(160deg, #6d28d9 0%, #3b0764 45%, #0ea5e9 100%);
+  border: 1.5px solid rgba(192, 132, 252, 0.5);
+  pointer-events: none;
+}
+
+.nft-slab-face {
+  position: absolute;
+  inset: 0;
+  border-radius: 22px;
+  padding: 2.5px;
+  background: linear-gradient(145deg, #00e5ff 0%, #8247e5 45%, #fbbf24 100%);
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  overflow: hidden;
+  box-shadow:
+    0 18px 40px rgba(0, 0, 0, 0.72),
+    0 0 28px rgba(130, 71, 229, 0.42),
+    0 0 18px rgba(0, 229, 255, 0.28);
+}
+
+.nft-slab-front { transform: translateZ(7px); }
+.nft-slab-back  { transform: rotateY(180deg) translateZ(7px); }
+
+.nft-slab-sheen {
+  position: absolute;
+  inset: -45%;
+  background: linear-gradient(
+    118deg,
+    transparent 34%,
+    rgba(0, 229, 255, 0.16) 46%,
+    rgba(255, 255, 255, 0.24) 50%,
+    rgba(251, 191, 36, 0.16) 54%,
+    transparent 66%
+  );
+  animation: nftHoloSweep 3.8s ease-in-out infinite;
+  pointer-events: none;
+  z-index: 3;
+}
+
+.nft-slab-inner {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  height: 100%;
+  border-radius: 20px;
+  background:
+    radial-gradient(circle at 50% 42%, rgba(130, 71, 229, 0.36) 0%, rgba(13, 21, 44, 0.96) 64%),
+    linear-gradient(170deg, #161038 0%, #060d1c 100%);
+  padding: 13px 13px 14px;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+}
+
+.nsf-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+}
+
+.nsf-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.7px;
+  color: #fff;
+  background: rgba(6, 13, 28, 0.72);
+  border: 1px solid rgba(0, 229, 255, 0.32);
+  padding: 4px 9px;
+  border-radius: 16px;
+}
+.nsf-brand strong { color: var(--cyan); }
+.nsf-poly-icon { width: 13px; height: 12px; display: block; }
+
+.nsf-status-chip {
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.7px;
+  color: #fde68a;
+  background: rgba(245, 158, 11, 0.2);
+  border: 1px solid rgba(251, 191, 36, 0.45);
+  padding: 4px 8px;
+  border-radius: 14px;
+}
+
+.nsf-art-wrap {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2px 0;
+}
+
+.nsf-art-svg {
+  width: 100%;
+  max-width: 196px;
+  height: auto;
+  filter: drop-shadow(0 8px 18px rgba(0, 229, 255, 0.3));
+}
+
+.nsf-bottom {
+  text-align: center;
+  background: rgba(5, 10, 22, 0.78);
+  border: 1px solid rgba(192, 132, 252, 0.36);
+  border-radius: 13px;
+  padding: 8px 10px;
+}
+
+.nsf-pass-title {
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 2.2px;
+  color: #fbbf24;
+  text-transform: uppercase;
+}
+
+.nsf-owner-name {
+  font-size: 16px;
+  font-weight: 800;
+  color: #ffffff;
+  margin-top: 2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-shadow: 0 0 12px rgba(0, 229, 255, 0.45);
+}
+
+.nsb-inner {
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  gap: 8px;
+}
+.nsb-seal-ring {
+  width: 78px;
+  height: 78px;
+  border-radius: 50%;
+  background: radial-gradient(circle, rgba(130, 71, 229, 0.35), rgba(6, 13, 28, 0.9));
+  border: 2px solid rgba(192, 132, 252, 0.55);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 0 24px rgba(130, 71, 229, 0.45);
+}
+.nsb-poly-big { width: 40px; height: 36px; }
+.nsb-title { font-size: 18px; font-weight: 800; letter-spacing: 2px; color: #fff; }
+.nsb-sub { font-size: 9px; font-weight: 700; letter-spacing: 1.4px; color: var(--cyan); }
+.nsb-owner-box {
+  width: 100%;
+  background: rgba(5, 11, 22, 0.78);
+  border: 1px solid rgba(0, 229, 255, 0.28);
+  border-radius: 12px;
+  padding: 8px 10px;
+  margin-top: 4px;
+}
+.nsb-owner-box span {
+  display: block;
+  font-size: 9px;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.7px;
+}
+.nsb-owner-box strong {
+  display: block;
+  font-size: 14.5px;
+  font-weight: 800;
+  color: #fff;
+  margin-top: 2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.nsb-val-pill {
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--emerald);
+  background: rgba(16, 185, 129, 0.16);
+  border: 1px solid rgba(16, 185, 129, 0.4);
+  padding: 5px 14px;
+  border-radius: 20px;
+}
+.nsb-addr { font-size: 10px; color: var(--text-muted); font-family: ui-monospace, monospace; }
+
+.nft-clean-details-box {
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+  margin-bottom: 14px;
+}
+
+.ncd-row {
+  background: #060e1c;
+  border: 1px solid var(--border-soft);
+  border-radius: 14px;
+  padding: 13px 15px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+}
+.ncd-lbl {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-muted);
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+.ncd-lbl i { color: var(--cyan); }
+.ncd-uid { font-size: 15.5px; font-weight: 800; color: #fff; }
+
+.ncd-value-panel {
+  background: linear-gradient(145deg, rgba(0, 229, 255, 0.12) 0%, rgba(16, 185, 129, 0.12) 100%);
+  border: 1.5px solid rgba(0, 229, 255, 0.4);
+  border-radius: 16px;
+  padding: 15px;
+  text-align: center;
+}
+.ncd-val-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 6px;
+}
+.ncd-val-lbl {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+}
+.ncd-val-amount {
+  font-size: 30px;
+  font-weight: 800;
+  color: #ffffff;
+  text-shadow: 0 0 20px rgba(0, 229, 255, 0.38);
+  margin: 4px 0 8px;
+}
+.ncd-countdown-strip {
+  font-size: 11.5px;
+  color: var(--text-muted);
+  padding-top: 8px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.btn-nft-sale-big {
+  background: linear-gradient(135deg, #34d399 0%, #10b981 48%, #059669 100%);
+  color: #021a11;
+  border: none;
+  padding: 17px 20px;
+  border-radius: 16px;
+  font-size: 20px;
+  font-weight: 800;
+  letter-spacing: 2.5px;
+  text-transform: uppercase;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  box-shadow:
+    0 12px 28px rgba(16, 185, 129, 0.38),
+    0 0 20px rgba(52, 211, 153, 0.25);
+  transition: transform 0.16s ease, box-shadow 0.16s ease;
+}
+.btn-nft-sale-big:hover:not(:disabled) {
+  transform: translateY(-2px);
+  box-shadow: 0 16px 34px rgba(16, 185, 129, 0.5);
+}
+.btn-nft-sale-big.is-sold {
+  background: linear-gradient(135deg, rgba(192, 132, 252, 0.24) 0%, rgba(130, 71, 229, 0.26) 100%);
+  color: #e9d5ff;
+  border: 1.5px solid rgba(192, 132, 252, 0.45);
+  box-shadow: none;
+}
