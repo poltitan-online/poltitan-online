@@ -15,7 +15,7 @@
   <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet" />
   <!-- Google Fonts -->
   <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./style.css?v=3.4.0" />
+  <link rel="stylesheet" href="./style.css?v=3.5.0" />
 </head>
 <body>
 
@@ -26,12 +26,454 @@
        LOGIN & JOINING GATE (PURE ENGLISH DEFAULT + TRANSLATOR)
        NOTE: Total System Users is completely hidden everywhere.
        ========================================================= -->
-  <div id="authOverlay" class="auth-overlay">
+  <!-- =========================================================
+       DEDICATED OFFICIAL WEBSITE LANDING PAGE (NO ?ref= VISIT)
+       Features: Sticky Header with Login/New Joining, 3D Video Hero,
+       Live Polygon Metrics, Detailed Plan, Quick Start & Full Terms
+       ========================================================= -->
+  <div id="landingPage" class="landing-page">
+    <!-- Ambient Decorative Background Orbs -->
+    <div class="lp-bg-orb lp-orb-1" aria-hidden="true"></div>
+    <div class="lp-bg-orb lp-orb-2" aria-hidden="true"></div>
+    <div class="lp-bg-grid" aria-hidden="true"></div>
+
+    <!-- STICKY WEBSITE TOP NAVBAR -->
+    <header class="lp-navbar">
+      <div class="lp-nav-inner">
+        <a href="#lpTop" class="lp-brand-link" aria-label="POLTITAN Home">
+          <div class="lp-nav-video-box">
+            <video class="brand-anim-video" autoplay loop muted playsinline preload="auto">
+              <source src="./logo-anim.mp4?v=3.5.0" type="video/mp4" />
+            </video>
+          </div>
+          <div class="lp-brand-meta">
+            <span class="lp-brand-word">POL<span>TITAN</span></span>
+            <span class="lp-chain-sub"><i class="fa-solid fa-circle"></i> Polygon Mainnet</span>
+          </div>
+        </a>
+
+        <nav class="lp-nav-links" aria-label="Website Sections">
+          <a href="#lpPlanSection" data-i18n="lp_nav_plan">Plan</a>
+          <a href="#lpHowSection" data-i18n="lp_nav_how">How It Works</a>
+          <a href="#lpTermsSection" data-i18n="lp_nav_terms">Terms</a>
+        </nav>
+
+        <div class="lp-nav-actions">
+          <div class="lang-select-wrap lp-lang-wrap">
+            <i class="fa-solid fa-globe"></i>
+            <select id="lpLangSelect" class="lang-select" aria-label="Website Language">
+              <option value="en">EN</option>
+              <option value="hi">हिन्दी</option>
+              <option value="bn">বাংলা</option>
+              <option value="mr">मराठी</option>
+              <option value="te">తెలుగు</option>
+              <option value="ta">தமிழ்</option>
+              <option value="gu">ગુજરાતી</option>
+              <option value="es">ES</option>
+              <option value="fr">FR</option>
+              <option value="ar">AR</option>
+            </select>
+          </div>
+          <button type="button" id="lpNavLoginBtn" class="lp-btn-login-sm">
+            <i class="fa-solid fa-right-to-bracket"></i> <span data-i18n="tab_login">Login</span>
+          </button>
+          <button type="button" id="lpNavJoinBtn" class="lp-btn-join-sm">
+            <i class="fa-solid fa-user-plus"></i> <span data-i18n="tab_join">New Joining</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- HERO SECTION -->
+    <section id="lpTop" class="lp-hero">
+      <div class="lp-container lp-hero-grid">
+        <div class="lp-hero-copy">
+          <div class="lp-hero-pill">
+            <span class="lp-live-dot"></span>
+            <span data-i18n="lp_hero_badge">Verified Smart Contract · Polygon Mainnet (137)</span>
+          </div>
+
+          <h1 class="lp-hero-h1">
+            <span data-i18n="lp_hero_title_1">Decentralized</span>
+            <span class="lp-grad-text" data-i18n="lp_hero_title_2">Polygon Income Protocol</span>
+          </h1>
+
+          <p class="lp-hero-sub" data-i18n="lp_hero_sub">
+            Start with 200 POL on Polygon PoS. Unlock a 5x Earning Cap (1,000 POL), automated Daily Titan distributions across Levels L2–L11, Royalty Pool rewards, and the Genesis TITAN PASS NFT — 100% transparent on-chain.
+          </p>
+
+          <!-- PRIMARY LOGIN & NEW JOINING CTA BUTTONS -->
+          <div class="lp-hero-ctas">
+            <button type="button" id="lpHeroLoginBtn" class="btn-primary-glow lp-cta-big">
+              <i class="fa-solid fa-wallet"></i> <span data-i18n="tab_login">Login</span>
+            </button>
+            <button type="button" id="lpHeroJoinBtn" class="btn-emerald-glow lp-cta-big">
+              <i class="fa-solid fa-bolt"></i> <span data-i18n="tab_join">New Joining</span>
+            </button>
+          </div>
+
+          <div class="lp-hero-trust-row">
+            <span><i class="fa-solid fa-shield-halved"></i> Non-Custodial Wallet</span>
+            <span><i class="fa-solid fa-bolt"></i> 200 POL Package</span>
+            <span><i class="fa-solid fa-layer-group"></i> 5x Cap = 1,000 POL</span>
+          </div>
+        </div>
+
+        <!-- 3D GOLDEN VIDEO SHOWCASE CARD -->
+        <div class="lp-hero-visual">
+          <div class="lp-video-stage-card">
+            <div class="lp-video-frame-16x9">
+              <video class="brand-anim-video" autoplay loop muted playsinline preload="auto">
+                <source src="./logo-anim.mp4?v=3.5.0" type="video/mp4" />
+              </video>
+            </div>
+            <div class="lp-stage-foot">
+              <div class="lp-sf-left">
+                <span class="lp-sf-lbl" data-i18n="lp_stat_titan">Today's 1 TITAN</span>
+                <strong class="lp-sf-val"><span id="lpHeroTitanRate">0.0000</span> POL</strong>
+              </div>
+              <div class="lp-sf-right">
+                <span class="lp-sf-lbl" data-i18n="lbl_utc_cutoff">UTC Cutoff</span>
+                <strong id="lpHeroUtcTimer" class="lp-sf-timer">--:--:--</strong>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- LIVE ON-CHAIN PROTOCOL METRICS BAR (TOTAL USERS STRICTLY HIDDEN) -->
+      <div class="lp-container">
+        <div class="lp-live-metrics">
+          <div class="lp-metric-card">
+            <div class="lp-mc-ico cyan"><i class="fa-solid fa-bolt"></i></div>
+            <span class="lp-mc-lbl" data-i18n="lp_stat_titan">Today's 1 TITAN</span>
+            <strong class="lp-mc-val txt-cyan"><span id="lpTitanRate">0.0000</span> POL</strong>
+          </div>
+          <div class="lp-metric-card">
+            <div class="lp-mc-ico emerald"><i class="fa-solid fa-coins"></i></div>
+            <span class="lp-mc-lbl" data-i18n="lp_stat_daily_pool">Live Daily Pool</span>
+            <strong class="lp-mc-val txt-emerald" id="lpDailyPool">0 POL</strong>
+          </div>
+          <div class="lp-metric-card">
+            <div class="lp-mc-ico purple"><i class="fa-solid fa-crown"></i></div>
+            <span class="lp-mc-lbl" data-i18n="lp_stat_nft_pool">NFT Reward Pool</span>
+            <strong class="lp-mc-val" style="color:var(--purple);" id="lpNftPool">0 POL</strong>
+          </div>
+          <div class="lp-metric-card">
+            <div class="lp-mc-ico gold"><i class="fa-regular fa-clock"></i></div>
+            <span class="lp-mc-lbl" data-i18n="lbl_next_utc">Next UTC Cutoff</span>
+            <strong class="lp-mc-val" style="color:var(--gold);" id="lpUtcTimer">--:--:--</strong>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 1: CORE ARCHITECTURE HIGHLIGHTS -->
+    <section class="lp-section">
+      <div class="lp-container">
+        <div class="lp-highlights-grid">
+          <div class="lp-hl-card">
+            <div class="lp-hl-ico"><i class="fa-solid fa-cubes"></i></div>
+            <h3>100% Polygon Smart Contract</h3>
+            <p>All activations, distributions, re-topups, transfers, and withdrawals execute directly on Polygon Mainnet (Chain ID 137) without intermediaries.</p>
+          </div>
+          <div class="lp-hl-card">
+            <div class="lp-hl-ico"><i class="fa-solid fa-rocket"></i></div>
+            <h3>200 POL Entry · 5x Cap</h3>
+            <p>Activate your ID with 200 POL to unlock a 5x earning limit (1,000 POL), expandable anytime through Flexible Re-Topup.</p>
+          </div>
+          <div class="lp-hl-card">
+            <div class="lp-hl-ico"><i class="fa-solid fa-diagram-project"></i></div>
+            <h3>Visual Genealogy &amp; 50-Day Cycle</h3>
+            <p>Track your live Level 1 directs and Level 2–11 Titan genealogy interactively with clear 50-day cycle tracking and balance days.</p>
+          </div>
+          <div class="lp-hl-card">
+            <div class="lp-hl-ico"><i class="fa-solid fa-shield-halved"></i></div>
+            <h3>Solvency Firewall Protection</h3>
+            <p>Built-in on-chain solvency monitoring, shortfall alerts, and a recoverable failed-transfer vault safeguard every participant.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 2: DETAILED COMPENSATION & INCOME PLAN -->
+    <section id="lpPlanSection" class="lp-section lp-section-alt">
+      <div class="lp-container">
+        <div class="lp-sec-head">
+          <span class="lp-sec-tag" data-i18n="lp_sec_plan_tag">COMPLETE PROTOCOL PLAN</span>
+          <h2 class="lp-sec-title" data-i18n="lp_sec_plan_title">How POLTITAN Income Streams Work</h2>
+          <p class="lp-sec-desc">Transparent, contract-enforced reward mechanics engineered for sustainable daily participation and team growth on Polygon.</p>
+        </div>
+
+        <div class="lp-plan-grid">
+          <!-- Plan Card 1 -->
+          <div class="lp-plan-card">
+            <div class="lp-plan-num">01</div>
+            <div class="lp-plan-head">
+              <i class="fa-solid fa-key"></i>
+              <h3>Activation Package &amp; 5x Earning Cap</h3>
+            </div>
+            <p>Every new member joins with a single <strong>200 POL</strong> smart contract activation, instantly opening a <strong>5x Max Earning Cap (1,000 POL)</strong>. After activation, you can claim your permanent 1-time <strong>Custom Username</strong> (4–20 letters/numbers) for easy referral sharing.</p>
+            <ul class="lp-plan-bullets">
+              <li><i class="fa-solid fa-check"></i> Entry Package: <strong>200 POL</strong> (Polygon Native Coin)</li>
+              <li><i class="fa-solid fa-check"></i> Earning Limit: <strong>5x Cap = 1,000 POL</strong></li>
+              <li><i class="fa-solid fa-check"></i> Permanent Custom Username &amp; 0x Referral Links</li>
+            </ul>
+          </div>
+
+          <!-- Plan Card 2 -->
+          <div class="lp-plan-card">
+            <div class="lp-plan-num">02</div>
+            <div class="lp-plan-head">
+              <i class="fa-solid fa-user-group"></i>
+              <h3>Direct Referral Income (Level 1)</h3>
+            </div>
+            <p>Invite direct partners using your personal referral link. Every direct activation strengthens your Level 1 network, unlocks deeper Titan qualification, and credits direct sponsor rewards transparently on-chain.</p>
+            <ul class="lp-plan-bullets">
+              <li><i class="fa-solid fa-check"></i> Instant Direct Sponsor recognition on Polygon</li>
+              <li><i class="fa-solid fa-check"></i> Full Direct Income &amp; Direct IDs on-chain history</li>
+              <li><i class="fa-solid fa-check"></i> Clickable Visual Genealogy Tree with Back drill-down</li>
+            </ul>
+          </div>
+
+          <!-- Plan Card 3 -->
+          <div class="lp-plan-card">
+            <div class="lp-plan-num">03</div>
+            <div class="lp-plan-head">
+              <i class="fa-solid fa-sitemap"></i>
+              <h3>Daily Level Titan Income (L2 – L11)</h3>
+            </div>
+            <p>Active IDs across <strong>10 deep levels (Level 2 through Level 11)</strong> generate Active Titans (Qualified &amp; Unqualified). Each UTC day, the on-chain <strong>Daily Pool</strong> is divided dynamically across all Active Titans for a <strong>50-day active cycle</strong>.</p>
+            <ul class="lp-plan-bullets">
+              <li><i class="fa-solid fa-check"></i> Dynamic Rate: <strong>1 TITAN = Daily Pool ÷ Active Titans</strong></li>
+              <li><i class="fa-solid fa-check"></i> 50-Day cycle tracking with Start Date, End Date &amp; Balance Days</li>
+              <li><i class="fa-solid fa-check"></i> Automated UTC cutoff settlement &amp; Live Pending Daily counter</li>
+            </ul>
+          </div>
+
+          <!-- Plan Card 4 -->
+          <div class="lp-plan-card">
+            <div class="lp-plan-num">04</div>
+            <div class="lp-plan-head">
+              <i class="fa-solid fa-award"></i>
+              <h3>Royalty Income Pool</h3>
+            </div>
+            <p>Top builders who qualify as <strong>Royalty Achievers</strong> receive ongoing shares from the dedicated on-chain Royalty Pool. Your live Pending Royalty accrues automatically and settles directly to your wallet whenever you withdraw.</p>
+            <ul class="lp-plan-bullets">
+              <li><i class="fa-solid fa-check"></i> Dedicated live Royalty Income dashboard &amp; history</li>
+              <li><i class="fa-solid fa-check"></i> Real-time global Royalty Achievers tracking</li>
+              <li><i class="fa-solid fa-check"></i> Zero extra claim steps — auto-settled on Withdraw</li>
+            </ul>
+          </div>
+
+          <!-- Plan Card 5 -->
+          <div class="lp-plan-card">
+            <div class="lp-plan-num">05</div>
+            <div class="lp-plan-head">
+              <i class="fa-solid fa-crown"></i>
+              <h3>Genesis NFT Reward Pool (TITAN PASS)</h3>
+            </div>
+            <p>Eligible accounts unlock the <strong>POLTITAN Genesis NFT (TITAN PASS)</strong>, backed directly by the smart contract's live <strong>NFT Reward Pool</strong>. Monitor your growing live POL value, wait for the unlock countdown, and tap <strong>SALE</strong> to claim directly to your wallet.</p>
+            <ul class="lp-plan-bullets">
+              <li><i class="fa-solid fa-check"></i> Live NFT POL value tracker with dated credit history</li>
+              <li><i class="fa-solid fa-check"></i> Transparent on-chain unlock countdown timer</li>
+              <li><i class="fa-solid fa-check"></i> 1-tap SALE execution with PolygonScan receipt</li>
+            </ul>
+          </div>
+
+          <!-- Plan Card 6 -->
+          <div class="lp-plan-card">
+            <div class="lp-plan-num">06</div>
+            <div class="lp-plan-head">
+              <i class="fa-solid fa-rotate"></i>
+              <h3>Flexible Re-Topup &amp; Repurchase</h3>
+            </div>
+            <p>Keep earning beyond your initial 5x cap with <strong>Flexible Re-Topup (minimum 200 POL)</strong>. Combine your on-chain <strong>Repurchase Balance</strong> with fresh wallet POL using the interactive slider, or transfer Repurchase POL <strong>ID-to-ID</strong> to any registered member.</p>
+            <ul class="lp-plan-bullets">
+              <li><i class="fa-solid fa-check"></i> Expand your 5x Earning Cap anytime (Min 200 POL)</li>
+              <li><i class="fa-solid fa-check"></i> Flexible split between Repurchase Balance &amp; Fresh POL</li>
+              <li><i class="fa-solid fa-check"></i> Instant ID-to-ID Repurchase transfers by ID, Username, or 0x</li>
+            </ul>
+          </div>
+        </div>
+
+        <!-- PLAN AT-A-GLANCE SPECIFICATION TABLE -->
+        <div class="lp-spec-card">
+          <div class="lp-spec-head">
+            <h3><i class="fa-solid fa-table-list"></i> POLTITAN Protocol Specification Summary</h3>
+            <span class="mini-badge emerald">Polygon PoS · Chain 137</span>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table lp-spec-table">
+              <thead>
+                <tr>
+                  <th>Parameter</th>
+                  <th>Protocol Rule / Specification</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><td><strong>Blockchain Network</strong></td><td>Polygon Mainnet (Chain ID: 137 · Native Coin: POL)</td></tr>
+                <tr><td><strong>Initial Activation Package</strong></td><td class="txt-emerald"><strong>200 POL</strong></td></tr>
+                <tr><td><strong>Earning Cap Limit</strong></td><td class="txt-cyan"><strong>5x Cap (1,000 POL per 200 POL package)</strong></td></tr>
+                <tr><td><strong>Daily Titan Depth</strong></td><td>10 Deep Levels (Level 2 to Level 11) + Level 1 Directs</td></tr>
+                <tr><td><strong>Active Titan Cycle</strong></td><td>50-Day Payout Cycle with UTC Daily Cutoff</td></tr>
+                <tr><td><strong>Flexible Re-Topup</strong></td><td>Minimum 200 POL (Repurchase Balance + Fresh Wallet POL)</td></tr>
+                <tr><td><strong>Repurchase Utility</strong></td><td>Use in Re-Topup or ID-to-ID Transfer (ID / Username / 0x)</td></tr>
+                <tr><td><strong>Additional Pools</strong></td><td>Royalty Income Pool &amp; Genesis NFT Reward Pool (TITAN PASS)</td></tr>
+                <tr><td><strong>Supported Wallets</strong></td><td>MetaMask, Trust Wallet, TokenPocket (Web3 DApp Browser)</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 3: HOW TO GET STARTED (4 STEPS) -->
+    <section id="lpHowSection" class="lp-section">
+      <div class="lp-container">
+        <div class="lp-sec-head">
+          <span class="lp-sec-tag" data-i18n="lp_sec_how_tag">QUICK START GUIDE</span>
+          <h2 class="lp-sec-title" data-i18n="lp_sec_how_title">Join in 4 Simple On-Chain Steps</h2>
+        </div>
+
+        <div class="lp-steps-grid">
+          <div class="lp-step-card">
+            <span class="lp-step-num">1</span>
+            <h4>Prepare Polygon Wallet</h4>
+            <p>Install MetaMask, Trust Wallet, or TokenPocket and keep <strong>200 POL</strong> plus a small POL gas fee on Polygon Mainnet (137).</p>
+          </div>
+          <div class="lp-step-card">
+            <span class="lp-step-num">2</span>
+            <h4>Open DApp Browser</h4>
+            <p>Visit <strong>poltitan.online</strong> inside your wallet's built-in DApp Browser and tap <strong>New Joining</strong>.</p>
+          </div>
+          <div class="lp-step-card">
+            <span class="lp-step-num">3</span>
+            <h4>Confirm 200 POL Activation</h4>
+            <p>Enter your Sponsor ID, Username, or Wallet address and approve the on-chain activation transaction.</p>
+          </div>
+          <div class="lp-step-card">
+            <span class="lp-step-num">4</span>
+            <h4>Claim Username &amp; Grow</h4>
+            <p>Set your permanent Custom Username, share your link, track your Visual Tree, and withdraw live POL anytime.</p>
+          </div>
+        </div>
+
+        <!-- VERIFIED CONTRACT & COMMUNITY BAR -->
+        <div class="lp-verify-banner">
+          <div class="lp-vb-left">
+            <span class="lp-vb-kicker"><i class="fa-solid fa-shield-halved"></i> Verified Smart Contract</span>
+            <button type="button" id="lpCopyContractBtn" class="lp-vb-addr">
+              <span id="lpContractShort">0xa45D...145f</span> <i class="fa-regular fa-copy"></i>
+            </button>
+          </div>
+          <div class="lp-vb-actions">
+            <a id="lpExplorerLink" class="btn-outline-cyan" href="https://polygonscan.com/address/0xa45Dc132044a85D1d5879943B65f6944Be62145f" target="_blank" rel="noopener" style="text-decoration:none;">
+              <i class="fa-solid fa-arrow-up-right-from-square"></i> PolygonScan
+            </a>
+            <a id="lpWaBtn" class="btn-wa" href="whatsapp://chat?code=HJ89fuDnMyL9VgjHajdPkj">
+              <i class="fa-brands fa-whatsapp"></i> <span data-i18n="nav_wa_group">WhatsApp Group</span>
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- SECTION 4: TERMS & CONDITIONS -->
+    <section id="lpTermsSection" class="lp-section lp-section-alt">
+      <div class="lp-container">
+        <div class="lp-sec-head">
+          <span class="lp-sec-tag" data-i18n="lp_sec_terms_tag">TRANSPARENCY &amp; GOVERNANCE</span>
+          <h2 class="lp-sec-title" data-i18n="lp_sec_terms_title">Terms &amp; Conditions</h2>
+          <p class="lp-sec-desc">Please read the following smart contract rules, eligibility conditions, and risk disclosures carefully before participating.</p>
+        </div>
+
+        <div class="lp-terms-card">
+          <div class="lp-term-item">
+            <h4><span class="lp-term-idx">01</span> Decentralized Protocol &amp; Self-Custody</h4>
+            <p>POLTITAN operates through an autonomous smart contract deployed on the Polygon Mainnet (Chain ID 137). There is no central custodian holding user private keys. You are solely responsible for securing your Web3 wallet (MetaMask, Trust Wallet, TokenPocket) and recovery seed phrase.</p>
+          </div>
+
+          <div class="lp-term-item">
+            <h4><span class="lp-term-idx">02</span> Activation, 5x Earning Cap &amp; Re-Topup Policy</h4>
+            <p>Account activation requires a 200 POL on-chain transaction, granting a 5x gross earning cap (1,000 POL). Once an account reaches its active cap, further earnings pause until the member expands their cap via Flexible Re-Topup (minimum 200 POL, funded using Repurchase Balance and/or fresh wallet POL).</p>
+          </div>
+
+          <div class="lp-term-item">
+            <h4><span class="lp-term-idx">03</span> Variable Daily Titan Rewards &amp; 50-Day Cycle</h4>
+            <p>Daily Titan payouts across Levels L2–L11 are strictly dynamic and calculated on-chain from the live Daily Pool divided by total Active Titans at each UTC cutoff. POLTITAN does not promise fixed, guaranteed, or passive returns. Active Titan eligibility follows the 50-day cycle tracked transparently in your dashboard.</p>
+          </div>
+
+          <div class="lp-term-item">
+            <h4><span class="lp-term-idx">04</span> Withdrawals, Batch Sync &amp; Failed Transfer Safety</h4>
+            <p>Available earnings can be withdrawn directly to the connected wallet at any time, subject to standard Polygon network gas fees. Accounts with pending income and 50+ days without withdrawal or sync can use Batch Sync to settle pending daily cycles. If a transfer ever fails due to wallet/gas constraints, the amount is preserved in the Recoverable Failed Transfer balance for manual claiming.</p>
+          </div>
+
+          <div class="lp-term-item">
+            <h4><span class="lp-term-idx">05</span> Royalty Pool &amp; Genesis NFT (TITAN PASS) Rules</h4>
+            <p>Royalty Pool eligibility, NFT Pool qualification, unlock countdown timers, and claimable NFT values are enforced exclusively by the smart contract code. Executing the NFT SALE function settles the live claimable POL to your wallet and marks the pass as permanently SOLD on-chain.</p>
+          </div>
+
+          <div class="lp-term-item">
+            <h4><span class="lp-term-idx">06</span> Repurchase Balance &amp; ID-to-ID Transfers</h4>
+            <p>Repurchase Balance POL is designated exclusively for Flexible Re-Topup or peer-to-peer ID-to-ID transfers to another registered POLTITAN member. Always double-check the recipient User ID, Username, or Polygon wallet address before signing—confirmed transfers cannot be reversed.</p>
+          </div>
+
+          <div class="lp-term-item">
+            <h4><span class="lp-term-idx">07</span> Solvency Firewall &amp; 90-Day Inactivity Protocol</h4>
+            <p>The smart contract incorporates an automated Solvency Firewall with real-time contract cash vs. tracked liability visibility on PolygonScan, alongside a 90-day continuous protocol inactivity safeguard encoded directly in the contract.</p>
+          </div>
+
+          <div class="lp-term-item">
+            <h4><span class="lp-term-idx">08</span> Blockchain Finality, Taxes &amp; Risk Disclosure</h4>
+            <p>All blockchain transactions on Polygon are permanent and irreversible. Digital assets and Web3 protocols carry market volatility and smart-contract risks. By accessing poltitan.online and signing transactions, you confirm that you participate voluntarily, understand cryptocurrency risks, and are responsible for compliance with applicable local laws and taxes in your jurisdiction.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- FINAL CALL TO ACTION -->
+    <section class="lp-section lp-cta-sec">
+      <div class="lp-container">
+        <div class="lp-final-cta-card">
+          <h2 data-i18n="lp_cta_title">Ready to Launch Your POLTITAN Journey?</h2>
+          <p data-i18n="lp_cta_sub">Connect your Polygon wallet directly from MetaMask, Trust Wallet, or TokenPocket to login or activate your 200 POL account.</p>
+          <div class="lp-hero-ctas lp-cta-center">
+            <button type="button" id="lpFootLoginBtn" class="btn-primary-glow lp-cta-big">
+              <i class="fa-solid fa-wallet"></i> <span data-i18n="tab_login">Login</span>
+            </button>
+            <button type="button" id="lpFootJoinBtn" class="btn-emerald-glow lp-cta-big">
+              <i class="fa-solid fa-bolt"></i> <span data-i18n="tab_join">New Joining</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- FOOTER -->
+    <footer class="lp-footer">
+      <div class="lp-container lp-footer-inner">
+        <div class="lp-foot-brand">
+          <strong>POL<span>TITAN</span></strong> · Official Decentralized Polygon Protocol
+        </div>
+        <div class="lp-foot-copy">
+          © 2026 poltitan.online • Verified on Polygon Mainnet (137)
+        </div>
+      </div>
+    </footer>
+  </div>
+
+  <div id="authOverlay" class="auth-overlay hidden">
     <div class="auth-card">
 
-      <!-- TOP BAR INSIDE AUTH CARD: LIVE RPC + LANGUAGE TRANSLATOR -->
+      <!-- TOP BAR INSIDE AUTH CARD: BACK TO WEBSITE + LIVE RPC + LANGUAGE -->
       <div class="auth-top-bar">
-        <span id="authRpcBadge" class="status-badge badge-gold" data-i18n="rpc_connecting">Connecting RPC...</span>
+        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+          <button type="button" id="authBackWebsiteBtn" class="btn-back-site">
+            <i class="fa-solid fa-arrow-left"></i> <span data-i18n="lp_btn_website">Website</span>
+          </button>
+          <span id="authRpcBadge" class="status-badge badge-gold" data-i18n="rpc_connecting">Connecting RPC...</span>
+        </div>
         <div class="lang-select-wrap">
           <i class="fa-solid fa-globe"></i>
           <select id="authLangSelect" class="lang-select" aria-label="Select Language">
@@ -52,7 +494,7 @@
       <div class="auth-logo-wrap">
         <div class="auth-video-logo-box">
           <video class="brand-anim-video" autoplay loop muted playsinline preload="auto">
-            <source src="./logo-anim.mp4?v=3.4.0" type="video/mp4" />
+            <source src="./logo-anim.mp4?v=3.5.0" type="video/mp4" />
           </video>
         </div>
         <div class="auth-live-strip">
@@ -151,7 +593,7 @@
         <div class="brand-wrap hdr-video-brand" id="brandHomeBtn" title="POLTITAN Dashboard">
           <div class="hdr-video-logo-box">
             <video class="brand-anim-video" autoplay loop muted playsinline preload="auto">
-              <source src="./logo-anim.mp4?v=3.4.0" type="video/mp4" />
+              <source src="./logo-anim.mp4?v=3.5.0" type="video/mp4" />
             </video>
             <span id="networkDot" class="brand-dot hdr-corner-dot" title="Polygon Network Status"></span>
           </div>
@@ -186,7 +628,7 @@
         <div class="drawer-brand">
           <div class="drawer-avatar drawer-video-avatar">
             <video class="brand-anim-video" autoplay loop muted playsinline preload="auto">
-              <source src="./logo-anim.mp4?v=3.4.0" type="video/mp4" />
+              <source src="./logo-anim.mp4?v=3.5.0" type="video/mp4" />
             </video>
           </div>
           <div>
@@ -1451,6 +1893,6 @@
   </div>
 
   <!-- LIVE MODULE CONTROLLER -->
-  <script type="module" src="./ui-app.js?v=3.4.0"></script>
+  <script type="module" src="./ui-app.js?v=3.5.0"></script>
 </body>
 </html>
