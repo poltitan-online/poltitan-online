@@ -378,21 +378,6 @@ button:disabled { opacity: 0.45; cursor: not-allowed !important; }
   cursor: pointer;
   white-space: nowrap;
 }
-.btn-wa {
-  background: rgba(37, 211, 102, 0.16);
-  color: #4ade80;
-  border: 1px solid rgba(74, 222, 128, 0.35);
-  padding: 11px 14px;
-  border-radius: 12px;
-  font-size: 12.5px;
-  font-weight: 700;
-  text-decoration: none;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 7px;
-}
-
 .auth-footer {
   margin-top: 18px;
   padding-top: 14px;
@@ -747,7 +732,7 @@ button:disabled { opacity: 0.45; cursor: not-allowed !important; }
 }
 .ref-actions-row {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: 1fr;
   gap: 8px;
   margin-top: 10px;
 }
@@ -1207,14 +1192,6 @@ button:disabled { opacity: 0.45; cursor: not-allowed !important; }
 /* =========================================================
    v2.7 3D SWAYING NFT COLLECTIBLE, VALUE BOX, HISTORY MODAL & WA LINK
    ========================================================= */
-.menu-link-wa {
-  text-decoration: none;
-  color: #4ade80 !important;
-}
-.menu-link-wa i {
-  color: #4ade80 !important;
-}
-
 .nft-showcase-wrap {
   overflow: hidden;
 }
@@ -2197,7 +2174,7 @@ button:disabled { opacity: 0.45; cursor: not-allowed !important; }
 
 /* =========================================================
    v3.0 COLLAPSIBLE CONTEXTUAL HISTORIES, 4-COLUMN LEVEL MATRIX,
-   LEVEL DETAIL PAGE & WHATSAPP BOTTOM SHEET
+   LEVEL DETAIL PAGE
    ========================================================= */
 .hist-accordion-card {
   padding: 13px 14px;
@@ -2385,90 +2362,6 @@ button:disabled { opacity: 0.45; cursor: not-allowed !important; }
   color: var(--cyan);
   font-weight: 700;
   margin-top: 3px;
-}
-
-/* WHATSAPP BOTTOM SHEET DRAWER */
-.wa-sheet-overlay {
-  position: fixed;
-  inset: 0;
-  background: rgba(2, 6, 14, 0.78);
-  backdrop-filter: blur(6px);
-  z-index: 7000;
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
-  padding: 0;
-}
-.wa-sheet-card {
-  width: 100%;
-  max-width: 480px;
-  background: linear-gradient(165deg, #10203a 0%, #071120 100%);
-  border-top: 2px solid rgba(37, 211, 102, 0.55);
-  border-left: 1px solid rgba(37, 211, 102, 0.25);
-  border-right: 1px solid rgba(37, 211, 102, 0.25);
-  border-radius: 24px 24px 0 0;
-  padding: 12px 18px 26px;
-  box-shadow: 0 -14px 45px rgba(0, 0, 0, 0.85);
-  animation: waSlideUp 0.24s cubic-bezier(0.22, 1, 0.36, 1);
-}
-@keyframes waSlideUp {
-  from { transform: translateY(100%); }
-  to { transform: translateY(0); }
-}
-.wa-sheet-handle {
-  width: 44px;
-  height: 4px;
-  border-radius: 10px;
-  background: rgba(255, 255, 255, 0.22);
-  margin: 0 auto 12px;
-}
-.wa-sheet-head {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 10px;
-}
-.wa-sheet-head h3 {
-  font-size: 15px;
-  font-weight: 800;
-  color: #fff;
-}
-.wa-logo-launcher {
-  width: 100%;
-  background: linear-gradient(135deg, #25d366 0%, #128c7e 100%);
-  border: none;
-  border-radius: 18px;
-  padding: 16px 18px;
-  cursor: pointer;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  box-shadow: 0 12px 30px rgba(37, 211, 102, 0.36);
-  margin-bottom: 13px;
-}
-.wa-logo-circle {
-  width: 62px;
-  height: 62px;
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.2);
-  border: 2px solid rgba(255, 255, 255, 0.65);
-  color: #fff;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 34px;
-}
-.wa-launcher-text {
-  font-size: 15px;
-  font-weight: 800;
-  color: #021a0f;
-}
-.wa-sheet-alt-row {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
 }
 
 /* =========================================================
@@ -3702,4 +3595,28 @@ button:disabled { opacity: 0.45; cursor: not-allowed !important; }
   .lp-highlights-grid, .lp-steps-grid { grid-template-columns: 1fr; }
   .lp-mc-val { font-size: 15.5px; }
   .lp-terms-card { padding: 15px 12px; }
+}
+
+/* =========================================================
+   v3.7 DASHBOARD JOINING DATE & TIME BADGE
+   ========================================================= */
+.hero-join-date {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11.5px;
+  color: var(--text-muted);
+  background: rgba(0, 229, 255, 0.08);
+  border: 1px solid rgba(0, 229, 255, 0.22);
+  border-radius: 10px;
+  padding: 4px 10px;
+  margin-top: 6px;
+}
+.hero-join-date i {
+  color: var(--emerald);
+  font-size: 12px;
+}
+.hero-join-date strong {
+  color: #ffffff;
+  font-weight: 700;
 }

@@ -15,7 +15,7 @@
   <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet" />
   <!-- Google Fonts -->
   <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./style.css?v=3.5.0" />
+  <link rel="stylesheet" href="./style.css?v=3.7.0" />
 </head>
 <body>
 
@@ -371,9 +371,6 @@
             <a id="lpExplorerLink" class="btn-outline-cyan" href="https://polygonscan.com/address/0xa45Dc132044a85D1d5879943B65f6944Be62145f" target="_blank" rel="noopener" style="text-decoration:none;">
               <i class="fa-solid fa-arrow-up-right-from-square"></i> PolygonScan
             </a>
-            <a id="lpWaBtn" class="btn-wa" href="whatsapp://chat?code=HJ89fuDnMyL9VgjHajdPkj">
-              <i class="fa-brands fa-whatsapp"></i> <span data-i18n="nav_wa_group">WhatsApp Group</span>
-            </a>
           </div>
         </div>
       </div>
@@ -676,14 +673,8 @@
         <button type="button" class="menu-item" data-view="viewNftPool">
           <i class="fa-solid fa-crown"></i> <span data-i18n="nav_nft_pool">NFT Pool &amp; Claims</span>
         </button>
-        <a id="menuWaGroupBtn" class="menu-item menu-link-wa" href="whatsapp://chat?code=HJ89fuDnMyL9VgjHajdPkj">
-          <i class="fa-brands fa-whatsapp"></i> <span data-i18n="nav_wa_group">WhatsApp Group</span>
-        </a>
 
-        <div class="nav-group-label" data-i18n="nav_grp_protocol">Protocol</div>
-        <button type="button" class="menu-item" data-view="viewProtocol">
-          <i class="fa-solid fa-shield-halved"></i> <span data-i18n="nav_protocol">Protocol &amp; Contract Stats</span>
-        </button>
+        <div class="nav-group-label hidden" id="creatorNavGroupLabel" data-i18n="nav_grp_protocol">Protocol</div>
         <button type="button" class="menu-item hidden" id="creatorTabBtn" data-view="viewCreator">
           <i class="fa-solid fa-vault"></i> <span data-i18n="nav_creator">Creator Vault Controls</span>
         </button>
@@ -728,6 +719,10 @@
               <h2 class="hero-username" id="uUsername">--</h2>
               <p class="hero-meta">
                 <span data-i18n="lbl_user_id">User ID</span>: <strong id="uUserId">--</strong> • <span data-i18n="lbl_sponsor">Sponsor</span>: <strong id="uSponsor">--</strong>
+              </p>
+              <p class="hero-join-date">
+                <i class="fa-regular fa-calendar-check"></i>
+                <span data-i18n="lbl_joined_on">Joined On</span>: <strong id="uJoinDateTime">--</strong>
               </p>
               <p class="hero-wallet-mono" id="uWalletShort">0x0000...0000</p>
             </div>
@@ -861,9 +856,6 @@
             <button type="button" id="copyWalletRefBtn" class="btn-outline-cyan">
               <i class="fa-solid fa-wallet"></i> <span data-i18n="btn_copy_0x_link">Copy 0x Address Link</span>
             </button>
-            <a id="waShareBtn" class="btn-wa" href="whatsapp://chat?code=HJ89fuDnMyL9VgjHajdPkj">
-              <i class="fa-brands fa-whatsapp"></i> <span data-i18n="btn_whatsapp">WhatsApp</span>
-            </a>
           </div>
         </div>
       </section>
@@ -1453,9 +1445,6 @@
             <button type="button" id="teamCopyWalletRefBtn" class="btn-outline-cyan">
               <i class="fa-solid fa-wallet"></i> <span data-i18n="btn_copy_0x_link">Copy 0x Address Link</span>
             </button>
-            <a id="teamWaShareBtn" class="btn-wa" href="whatsapp://chat?code=HJ89fuDnMyL9VgjHajdPkj">
-              <i class="fa-brands fa-whatsapp"></i> <span data-i18n="btn_whatsapp">WhatsApp</span>
-            </a>
           </div>
         </div>
 
@@ -1717,45 +1706,7 @@
         </div>
       </section>
 
-      <!-- =====================================================
-           VIEW 7: PROTOCOL & CONTRACT OVERVIEW (TOTAL USERS HIDDEN)
-           ===================================================== -->
-      <section id="viewProtocol" class="app-view">
-        <div class="glass-card">
-          <div class="card-head">
-            <h3><i class="fa-solid fa-shield-halved"></i> <span data-i18n="hdr_protocol_overview">Live Protocol Overview</span></h3>
-            <span id="protocolDayChip" class="mini-badge emerald">Day: --</span>
-          </div>
-
-          <div class="info-list">
-            <div class="info-row">
-              <span data-i18n="lbl_smart_contract">Smart Contract</span>
-              <button type="button" id="copyContractBtn" class="mono-link-btn">
-                <span id="ovContractShort">0xa45D...145f</span> <i class="fa-regular fa-copy"></i>
-              </button>
-            </div>
-            <div class="info-row"><span data-i18n="titan_rate_title">Today's 1 Titan Value</span><strong id="ovOneTitanPol" class="txt-cyan">0.0000 POL</strong></div>
-            <div class="info-row"><span data-i18n="lbl_next_utc">Next UTC Cutoff</span><strong id="ovUtcTimerMirror" class="txt-cyan">--:--:--</strong></div>
-            <div class="info-row"><span data-i18n="lbl_contract_pol_bal">Contract POL Balance</span><strong id="ovContractBal" class="txt-emerald">0 POL</strong></div>
-            <div class="info-row"><span data-i18n="lbl_tracked_liab">Tracked Liabilities</span><strong id="ovLiabilities">0 POL</strong></div>
-            <div class="info-row"><span data-i18n="lbl_daily_pool_bal">Daily Pool Balance</span><strong id="ovDailyPool">0 POL</strong></div>
-            <div class="info-row"><span data-i18n="lbl_daily_reserved">Daily Reserved for Claim</span><strong id="ovDailyReserved">0 POL</strong></div>
-            <div class="info-row"><span data-i18n="lbl_active_q_titans">Active Qualified Titans</span><strong id="ovQualifiedTitans">0</strong></div>
-            <div class="info-row"><span data-i18n="lbl_active_uq_titans">Active Unqualified Titans</span><strong id="ovUnqualifiedTitans">0</strong></div>
-            <div class="info-row"><span data-i18n="lbl_royalty_achievers">Royalty Achievers</span><strong id="ovRoyaltyAchievers">0</strong></div>
-            <div class="info-row"><span data-i18n="lbl_nft_pool_bal">NFT Pool Balance</span><strong id="ovNftPool">0 POL</strong></div>
-            <div class="info-row"><span data-i18n="lbl_eligible_nft_users">Eligible NFT Users</span><strong id="ovNftUsers">0</strong></div>
-            <div class="info-row"><span data-i18n="lbl_total_rep_pool">Total Repurchase Pool</span><strong id="ovRepurchasePool">0 POL</strong></div>
-            <div class="info-row"><span data-i18n="lbl_total_hold_pool">Total Hold Pool</span><strong id="ovHoldPool">0 POL</strong></div>
-          </div>
-
-          <a id="explorerContractLink" class="btn-outline-cyan full-width" style="margin-top:16px; text-decoration:none;" href="https://polygonscan.com/address/0xa45Dc132044a85D1d5879943B65f6944Be62145f" target="_blank" rel="noopener">
-            <i class="fa-solid fa-arrow-up-right-from-square"></i> <span data-i18n="btn_view_polygonscan">View Contract on PolygonScan</span>
-          </a>
-        </div>
-      </section>
-
-      <!-- =====================================================
+<!-- =====================================================
            VIEW 8: CREATOR VAULT CONTROLS (CREATOR WALLET ONLY)
            ===================================================== -->
       <section id="viewCreator" class="app-view">
@@ -1858,41 +1809,7 @@
     </div>
   </div>
 
-
-  <!-- =========================================================
-       WHATSAPP GROUP BOTTOM SHEET (OPENS NATIVE APP WITHOUT LOGOUT)
-       ========================================================= -->
-  <div id="waBottomSheet" class="wa-sheet-overlay hidden">
-    <div class="wa-sheet-card">
-      <div class="wa-sheet-handle"></div>
-      <div class="wa-sheet-head">
-        <h3 data-i18n="wa_sheet_title">Official POLTITAN WhatsApp Group</h3>
-        <button type="button" id="closeWaSheetBtn" class="close-drawer-btn" aria-label="Close">
-          <i class="fa-solid fa-xmark"></i>
-        </button>
-      </div>
-      <p class="muted-text" style="text-align:center;" data-i18n="wa_sheet_desc">Tap the WhatsApp logo below to open WhatsApp directly and join the group without leaving your dashboard.</p>
-
-      <!-- PROMINENT CLICKABLE WHATSAPP LOGO LAUNCHER -->
-      <a id="waNativeLaunchBtn" class="wa-logo-launcher" href="whatsapp://chat?code=HJ89fuDnMyL9VgjHajdPkj" style="text-decoration:none;">
-        <span class="wa-logo-circle">
-          <i class="fa-brands fa-whatsapp"></i>
-        </span>
-        <span class="wa-launcher-text" data-i18n="wa_btn_open_app">Tap to Open WhatsApp Group</span>
-      </a>
-
-      <div class="wa-sheet-alt-row">
-        <a id="waWebFallbackBtn" class="btn-outline-cyan" href="https://chat.whatsapp.com/HJ89fuDnMyL9VgjHajdPkj" target="_blank" rel="noopener noreferrer" style="text-decoration:none;">
-          <i class="fa-solid fa-arrow-up-right-from-square"></i> <span data-i18n="wa_btn_web">Open Invite Link</span>
-        </a>
-        <button type="button" id="waCopyLinkBtn" class="btn-outline-cyan">
-          <i class="fa-regular fa-copy"></i> <span data-i18n="wa_btn_copy">Copy Group Link</span>
-        </button>
-      </div>
-    </div>
-  </div>
-
   <!-- LIVE MODULE CONTROLLER -->
-  <script type="module" src="./ui-app.js?v=3.5.0"></script>
+  <script type="module" src="./ui-app.js?v=3.7.0"></script>
 </body>
 </html>
