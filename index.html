@@ -15,7 +15,7 @@
   <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet" />
   <!-- Google Fonts -->
   <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./style.css?v=2.3.0" />
+  <link rel="stylesheet" href="./style.css?v=2.4.0" />
 </head>
 <body>
 
@@ -38,6 +38,10 @@
             <option value="en">English</option>
             <option value="hi">हिन्दी (Hindi)</option>
             <option value="bn">বাংলা (Bengali)</option>
+            <option value="mr">मराठी (Marathi)</option>
+            <option value="te">తెలుగు (Telugu)</option>
+            <option value="ta">தமிழ் (Tamil)</option>
+            <option value="gu">ગુજરાતી (Gujarati)</option>
             <option value="es">Español</option>
             <option value="fr">Français</option>
             <option value="ar">العربية</option>
@@ -86,21 +90,10 @@
         </button>
       </div>
 
-      <!-- TAB 1: AUTOMATIC WALLET LOGIN + PREVIEW BY ID / USERNAME / WALLET -->
+      <!-- TAB 1: AUTOMATIC WALLET LOGIN -->
       <div id="authPaneLogin" class="auth-pane active">
         <button type="button" id="autoLoginBtn" class="btn-primary-glow full-width">
           <i class="fa-solid fa-wallet"></i> <span data-i18n="btn_auto_login">Automatic Wallet Login</span>
-        </button>
-        <p class="auth-hint" data-i18n="login_hint">Registered wallets open the Dashboard directly; new wallets open the Joining tab.</p>
-
-        <div class="auth-divider"><span data-i18n="or_preview">OR PREVIEW ANY ACCOUNT</span></div>
-
-        <div class="input-group">
-          <label for="previewAddressInput" data-i18n="lbl_preview_input">Enter User ID, Username, or Wallet (0x...)</label>
-          <input type="text" id="previewAddressInput" class="form-input" data-i18n-placeholder="ph_preview_input" placeholder="e.g. PolTitan or 0x..." autocomplete="off" />
-        </div>
-        <button type="button" id="previewAccountBtn" class="btn-outline-cyan full-width">
-          <i class="fa-solid fa-eye"></i> <span data-i18n="btn_preview_account">Preview Live Account (View Mode)</span>
         </button>
       </div>
 
@@ -173,6 +166,10 @@
             <option value="en">EN</option>
             <option value="hi">HI</option>
             <option value="bn">BN</option>
+            <option value="mr">MR</option>
+            <option value="te">TE</option>
+            <option value="ta">TA</option>
+            <option value="gu">GU</option>
             <option value="es">ES</option>
             <option value="fr">FR</option>
             <option value="ar">AR</option>
@@ -195,11 +192,6 @@
 
     <div id="shortfallPublicBanner" class="top-alert warn hidden">
       <span><i class="fa-solid fa-bell"></i> <span data-i18n="solvency_banner">Solvency Firewall Active — Live Shortfall:</span> <strong id="bannerShortfallAmount">0 POL</strong></span>
-    </div>
-
-    <div id="viewOnlyBanner" class="top-alert info hidden">
-      <span><i class="fa-solid fa-eye"></i> <span data-i18n="view_only_banner">View-Only Mode — Login with your wallet to submit transactions.</span></span>
-      <button type="button" id="exitViewOnlyBtn" class="btn-mini-cyan" data-i18n="btn_login_wallet">Login Wallet</button>
     </div>
 
     <!-- SIDE MENU BACKDROP & SLIDE-OUT DRAWER -->
@@ -257,12 +249,16 @@
         <div class="drawer-lang-box">
           <i class="fa-solid fa-language"></i>
           <select id="drawerLangSelect" class="drawer-lang-select" aria-label="App Language">
-            <option value="en">English (Default)</option>
+            <option value="en">English</option>
             <option value="hi">हिन्दी (Hindi)</option>
             <option value="bn">বাংলা (Bengali)</option>
-            <option value="es">Español (Spanish)</option>
-            <option value="fr">Français (French)</option>
-            <option value="ar">العربية (Arabic)</option>
+            <option value="mr">मराठी (Marathi)</option>
+            <option value="te">తెలుగు (Telugu)</option>
+            <option value="ta">தமிழ் (Tamil)</option>
+            <option value="gu">ગુજરાતી (Gujarati)</option>
+            <option value="es">Español</option>
+            <option value="fr">Français</option>
+            <option value="ar">العربية</option>
           </select>
         </div>
       </nav>
@@ -779,6 +775,6 @@
   </div>
 
   <!-- LIVE MODULE CONTROLLER -->
-  <script type="module" src="./ui-app.js?v=2.3.0"></script>
+  <script type="module" src="./ui-app.js?v=2.4.0"></script>
 </body>
 </html>
