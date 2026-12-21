@@ -15,7 +15,7 @@
   <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet" />
   <!-- Google Fonts -->
   <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./style.css?v=3.0.0" />
+  <link rel="stylesheet" href="./style.css?v=3.1.0" />
 </head>
 <body>
 
@@ -50,12 +50,14 @@
       </div>
 
       <div class="auth-logo-wrap">
-        <div class="auth-logo-icon polygon-badge">
-          <svg class="polygon-logo-svg" viewBox="0 0 38.4 33.5" xmlns="http://www.w3.org/2000/svg" aria-label="Polygon Logo">
-            <path fill="#FFFFFF" d="M29,10.2c-0.7-0.4-1.6-0.4-2.4,0L21,13.5l-3.8,2.1l-5.5,3.3c-0.7,0.4-1.6,0.4-2.4,0L5,16.3c-0.7-0.4-1.2-1.2-1.2-2.1v-5c0-0.8,0.4-1.6,1.2-2.1l4.3-2.5c0.7-0.4,1.6-0.4,2.4,0L16,7.2c0.7,0.4,1.2,1.2,1.2,2.1v3.3l3.8-2.2V7c0-0.8-0.4-1.6-1.2-2.1l-8-4.7c-0.7-0.4-1.6-0.4-2.4,0L1.2,5C0.4,5.4,0,6.2,0,7v9.4c0,0.8,0.4,1.6,1.2,2.1l8.1,4.7c0.7,0.4,1.6,0.4,2.4,0l5.5-3.2l3.8-2.2l5.5-3.2c0.7-0.4,1.6-0.4,2.4,0l4.3,2.5c0.7,0.4,1.2,1.2,1.2,2.1v5c0,0.8-0.4,1.6-1.2,2.1L29,28.8c-0.7,0.4-1.6,0.4-2.4,0l-4.3-2.5c-0.7-0.4-1.2-1.2-1.2-2.1V21l-3.8,2.2v3.3c0,0.8,0.4,1.6,1.2,2.1l8.1,4.7c0.7,0.4,1.6,0.4,2.4,0l8.1-4.7c0.7-0.4,1.2-1.2,1.2-2.1V17c0-0.8-0.4-1.6-1.2-2.1L29,10.2z"/>
-          </svg>
+        <div class="auth-video-logo-box">
+          <video class="brand-anim-video" autoplay loop muted playsinline preload="auto">
+            <source src="./logo-anim.mp4?v=3.1.0" type="video/mp4" />
+          </video>
+          <div class="video-logo-overlay auth-logo-overlay">
+            <span class="vl-title">POL<span class="vl-accent">TITAN</span></span>
+          </div>
         </div>
-        <h1>POL<span>TITAN</span></h1>
         <div class="auth-live-strip">
           <span class="live-mini-pill titan-only-pill">
             <i class="fa-solid fa-bolt"></i>
@@ -149,12 +151,17 @@
         <button type="button" id="menuToggleBtn" class="menu-toggle-btn" aria-label="Open Menu">
           <i class="fa-solid fa-bars"></i>
         </button>
-        <div class="brand-wrap" id="brandHomeBtn">
-          <span id="networkDot" class="brand-dot"></span>
-          <div>
-            <span class="brand-text">POL<span class="brand-accent">TITAN</span></span>
-            <div id="rpcStatusBadge" class="hdr-sub-status" data-i18n="rpc_live">Live · Polygon</div>
+        <div class="brand-wrap hdr-video-brand" id="brandHomeBtn" title="POLTITAN Dashboard">
+          <div class="hdr-video-logo-box">
+            <video class="brand-anim-video" autoplay loop muted playsinline preload="auto">
+              <source src="./logo-anim.mp4?v=3.1.0" type="video/mp4" />
+            </video>
+            <div class="video-logo-overlay hdr-logo-overlay">
+              <span id="networkDot" class="brand-dot hdr-dot-mini"></span>
+              <span class="vl-title-sm">POL<span class="vl-accent">TITAN</span></span>
+            </div>
           </div>
+          <span id="rpcStatusBadge" class="hidden" data-i18n="rpc_live">Live · Polygon</span>
         </div>
       </div>
 
@@ -183,9 +190,11 @@
     <aside id="sideMenu" class="side-menu">
       <div class="side-menu-top">
         <div class="drawer-brand">
-          <div class="drawer-avatar polygon-badge"><svg class="polygon-logo-svg-sm" viewBox="0 0 38.4 33.5" xmlns="http://www.w3.org/2000/svg" aria-label="Polygon">
-            <path fill="#FFFFFF" d="M29,10.2c-0.7-0.4-1.6-0.4-2.4,0L21,13.5l-3.8,2.1l-5.5,3.3c-0.7,0.4-1.6,0.4-2.4,0L5,16.3c-0.7-0.4-1.2-1.2-1.2-2.1v-5c0-0.8,0.4-1.6,1.2-2.1l4.3-2.5c0.7-0.4,1.6-0.4,2.4,0L16,7.2c0.7,0.4,1.2,1.2,1.2,2.1v3.3l3.8-2.2V7c0-0.8-0.4-1.6-1.2-2.1l-8-4.7c-0.7-0.4-1.6-0.4-2.4,0L1.2,5C0.4,5.4,0,6.2,0,7v9.4c0,0.8,0.4,1.6,1.2,2.1l8.1,4.7c0.7,0.4,1.6,0.4,2.4,0l5.5-3.2l3.8-2.2l5.5-3.2c0.7-0.4,1.6-0.4,2.4,0l4.3,2.5c0.7,0.4,1.2,1.2,1.2,2.1v5c0,0.8-0.4,1.6-1.2,2.1L29,28.8c-0.7,0.4-1.6,0.4-2.4,0l-4.3-2.5c-0.7-0.4-1.2-1.2-1.2-2.1V21l-3.8,2.2v3.3c0,0.8,0.4,1.6,1.2,2.1l8.1,4.7c0.7,0.4,1.6,0.4,2.4,0l8.1-4.7c0.7-0.4,1.2-1.2,1.2-2.1V17c0-0.8-0.4-1.6-1.2-2.1L29,10.2z"/>
-          </svg></div>
+          <div class="drawer-avatar drawer-video-avatar">
+            <video class="brand-anim-video" autoplay loop muted playsinline preload="auto">
+              <source src="./logo-anim.mp4?v=3.1.0" type="video/mp4" />
+            </video>
+          </div>
           <div>
             <h3 id="menuUsername">User</h3>
             <p id="menuUserId">Polygon Mainnet</p>
@@ -422,7 +431,7 @@
 
 
       <!-- =====================================================
-           VIEW: INTERACTIVE GENEALOGY TREE (CLICK ANY ID + BACK)
+           VIEW: INTERACTIVE VISUAL GENEALOGY TREE (MATCHES DIAGRAM + BACK)
            ===================================================== -->
       <section id="viewGenealogy" class="app-view">
         <div class="glass-card">
@@ -447,21 +456,15 @@
           <!-- CLICKABLE BREADCRUMB TRAIL -->
           <div id="genBreadcrumb" class="gen-breadcrumb"></div>
 
-          <!-- ROOT NODE (LEVEL 0) -->
-          <div id="genRootCard" class="gen-root-card">
-            <div class="gen-root-top">
-              <span class="gen-lvl0-pill" data-i18n="gen_root_badge">Level 0 • Root</span>
-              <span id="genRootStatusBadge" class="status-badge badge-green" data-i18n="status_active">Active</span>
-            </div>
-            <div id="genRootUserId" class="gen-root-name">--</div>
-            <div id="genRootAddr" class="gen-root-addr">0x0000...0000</div>
-            <div class="gen-root-stats">
-              <span><i class="fa-solid fa-user-group"></i> <strong id="genRootDirects">0</strong> <span data-i18n="lbl_directs">Directs</span></span>
-              <span><i class="fa-solid fa-sitemap"></i> <strong id="genTreeTotal">0</strong> <span data-i18n="gen_total_team">Tree IDs</span></span>
-              <span class="txt-emerald"><i class="fa-solid fa-circle-check"></i> <strong id="genTreeActive">0</strong> <span data-i18n="status_active">Active</span></span>
-            </div>
+          <!-- DISPLAY MODE SWITCHER: VISUAL TREE DIAGRAM vs ALL LEVELS (L1-L11) -->
+          <div class="gen-mode-switch">
+            <button type="button" id="genModeVisualBtn" class="gen-mode-btn active">
+              <i class="fa-solid fa-diagram-project"></i> <span data-i18n="gen_view_visual">Visual Tree</span>
+            </button>
+            <button type="button" id="genModeLevelsBtn" class="gen-mode-btn">
+              <i class="fa-solid fa-layer-group"></i> <span data-i18n="gen_view_levels">All Levels (L1–L11)</span>
+            </button>
           </div>
-          <div class="gen-stem-down"></div>
 
           <!-- LOADING INDICATOR -->
           <div id="genLoadingBar" class="scan-progress hidden">
@@ -469,20 +472,52 @@
             <span id="genLoadingText" data-i18n="gen_loading">Loading genealogy tree from Polygon...</span>
           </div>
 
-          <!-- LEVEL FILTER & ACTIVE-ONLY TOGGLE -->
-          <div class="gen-controls-row">
-            <div id="genLevelFilterBar" class="level-filter-bar" style="margin-bottom:0; flex:1;"></div>
-            <button type="button" id="genActiveOnlyBtn" class="lvl-pill gen-active-toggle">
-              <i class="fa-solid fa-filter"></i> <span data-i18n="gen_active_only">Active Only</span>
-            </button>
-          </div>
-
           <div id="genActiveHighlightBanner" class="inline-alert gen-green-banner hidden">
             <span><i class="fa-solid fa-circle-check"></i> <span data-i18n="ld_active_green_note">Green highlighted cards indicate Active IDs in Genealogy.</span></span>
           </div>
 
-          <!-- LEVEL-BY-LEVEL INTERACTIVE VISUAL TREE -->
-          <div id="genTreeLevelsWrap" class="gen-tree-wrap"></div>
+          <!-- PANE A: VISUAL NEON DIAGRAM TREE (EXACTLY LIKE REFERENCE PHOTO) -->
+          <div id="genVisualPane" class="gen-visual-pane">
+            <div class="vtree-toolbar">
+              <span class="vtree-hint"><i class="fa-solid fa-arrows-left-right"></i> <span data-i18n="gen_swipe_hint">Swipe left/right to explore tree • Tap any ID to open their tree</span></span>
+              <div class="vtree-zoom-group">
+                <button type="button" id="vtreeZoomOutBtn" class="vtree-zbtn" title="Zoom Out">−</button>
+                <button type="button" id="vtreeZoomResetBtn" class="vtree-zbtn" title="Reset Zoom">100%</button>
+                <button type="button" id="vtreeZoomInBtn" class="vtree-zbtn" title="Zoom In">+</button>
+              </div>
+            </div>
+
+            <div id="vtreeViewport" class="vtree-viewport">
+              <div id="vtreeCanvas" class="vtree-canvas"></div>
+            </div>
+          </div>
+
+          <!-- PANE B: ALL LEVELS LIST VIEW (L1 - L11 WITH ACTIVE FILTER) -->
+          <div id="genLevelsPane" class="hidden">
+            <div id="genRootCard" class="gen-root-card">
+              <div class="gen-root-top">
+                <span class="gen-lvl0-pill" data-i18n="gen_root_badge">Level 0 • Root</span>
+                <span id="genRootStatusBadge" class="status-badge badge-green" data-i18n="status_active">Active</span>
+              </div>
+              <div id="genRootUserId" class="gen-root-name">--</div>
+              <div id="genRootAddr" class="gen-root-addr">0x0000...0000</div>
+              <div class="gen-root-stats">
+                <span><i class="fa-solid fa-user-group"></i> <strong id="genRootDirects">0</strong> <span data-i18n="lbl_directs">Directs</span></span>
+                <span><i class="fa-solid fa-sitemap"></i> <strong id="genTreeTotal">0</strong> <span data-i18n="gen_total_team">Tree IDs</span></span>
+                <span class="txt-emerald"><i class="fa-solid fa-circle-check"></i> <strong id="genTreeActive">0</strong> <span data-i18n="status_active">Active</span></span>
+              </div>
+            </div>
+            <div class="gen-stem-down"></div>
+
+            <div class="gen-controls-row">
+              <div id="genLevelFilterBar" class="level-filter-bar" style="margin-bottom:0; flex:1;"></div>
+              <button type="button" id="genActiveOnlyBtn" class="lvl-pill gen-active-toggle">
+                <i class="fa-solid fa-filter"></i> <span data-i18n="gen_active_only">Active Only</span>
+              </button>
+            </div>
+
+            <div id="genTreeLevelsWrap" class="gen-tree-wrap"></div>
+          </div>
         </div>
       </section>
 
@@ -1325,6 +1360,6 @@
   </div>
 
   <!-- LIVE MODULE CONTROLLER -->
-  <script type="module" src="./ui-app.js?v=3.0.0"></script>
+  <script type="module" src="./ui-app.js?v=3.1.0"></script>
 </body>
 </html>

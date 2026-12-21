@@ -2470,3 +2470,452 @@ button:disabled { opacity: 0.45; cursor: not-allowed !important; }
   grid-template-columns: 1fr 1fr;
   gap: 8px;
 }
+
+/* =========================================================
+   v3.1 CONTINUOUS ANIMATED VIDEO LOGO (HEADER, LOGIN/JOIN & DRAWER)
+   MATCHES VIDEO_2.MP4 GOLDEN-GLOW ROUNDED BANNER PLACEMENT
+   ========================================================= */
+.brand-anim-video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center;
+  display: block;
+  transform: scale(1.22);
+  pointer-events: none;
+}
+
+.video-logo-overlay {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  background: radial-gradient(circle at center, rgba(4, 10, 22, 0.25) 0%, rgba(4, 10, 22, 0.45) 100%);
+  pointer-events: none;
+  z-index: 2;
+}
+
+/* LOGIN & NEW JOINING VIDEO LOGO SHOWCASE */
+.auth-video-logo-box {
+  position: relative;
+  width: 100%;
+  max-width: 276px;
+  height: 84px;
+  margin: 0 auto 6px;
+  border-radius: 16px;
+  overflow: hidden;
+  border: 1.8px solid rgba(251, 191, 36, 0.72);
+  background: #040914;
+  box-shadow:
+    0 0 22px rgba(251, 191, 36, 0.34),
+    0 0 32px rgba(0, 229, 255, 0.18),
+    inset 0 0 12px rgba(251, 191, 36, 0.2);
+}
+
+.vl-title {
+  font-size: 25px;
+  font-weight: 800;
+  letter-spacing: 2px;
+  color: #fef3c7;
+  text-shadow:
+    0 2px 10px rgba(0, 0, 0, 0.92),
+    0 0 16px rgba(251, 191, 36, 0.75);
+}
+.vl-accent {
+  color: #00e5ff;
+  text-shadow:
+    0 2px 10px rgba(0, 0, 0, 0.92),
+    0 0 16px rgba(0, 229, 255, 0.75);
+}
+
+/* STICKY HEADER VIDEO LOGO (MATCHING VIDEO_2.MP4 PLACEMENT) */
+.hdr-video-brand {
+  flex: 1 1 auto;
+  min-width: 0;
+  justify-content: center;
+}
+
+.hdr-video-logo-box {
+  position: relative;
+  width: 100%;
+  max-width: 152px;
+  min-width: 112px;
+  height: 42px;
+  border-radius: 12px;
+  overflow: hidden;
+  border: 1.6px solid rgba(251, 191, 36, 0.72);
+  background: #040914;
+  box-shadow:
+    0 0 14px rgba(251, 191, 36, 0.3),
+    0 0 10px rgba(0, 229, 255, 0.16);
+}
+
+.hdr-logo-overlay {
+  padding: 0 8px;
+}
+
+.hdr-dot-mini {
+  width: 7px !important;
+  height: 7px !important;
+}
+
+.vl-title-sm {
+  font-size: 13.5px;
+  font-weight: 800;
+  letter-spacing: 1px;
+  color: #fef3c7;
+  text-shadow:
+    0 1px 6px rgba(0, 0, 0, 0.95),
+    0 0 10px rgba(251, 191, 36, 0.7);
+}
+
+.drawer-video-avatar {
+  padding: 0 !important;
+  overflow: hidden;
+  border: 1.5px solid rgba(251, 191, 36, 0.65);
+  background: #040914 !important;
+}
+
+/* =========================================================
+   v3.1 VISUAL NEON GENEALOGY TREE (MATCHES 1001299774.JPG)
+   PURPLE ROOT -> CYAN ORTHOGONAL ARROWS -> BLUE L1 -> CYAN L2
+   ========================================================= */
+.gen-mode-switch {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  background: #060d19;
+  padding: 4px;
+  border-radius: 12px;
+  border: 1px solid var(--border-subtle);
+  margin-bottom: 12px;
+}
+.gen-mode-btn {
+  background: transparent;
+  color: var(--text-muted);
+  border: none;
+  padding: 9px 10px;
+  border-radius: 9px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+.gen-mode-btn.active {
+  background: var(--cyan-grad);
+  color: #03111f;
+}
+
+.vtree-toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+.vtree-hint {
+  font-size: 10.5px;
+  color: var(--text-muted);
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.vtree-hint i { color: var(--cyan); }
+.vtree-zoom-group {
+  display: inline-flex;
+  gap: 4px;
+}
+.vtree-zbtn {
+  background: #060e1c;
+  color: var(--cyan);
+  border: 1px solid var(--border-soft);
+  border-radius: 8px;
+  padding: 4px 9px;
+  font-size: 11px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.vtree-viewport {
+  width: 100%;
+  overflow-x: auto;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
+  background:
+    radial-gradient(circle at 50% 0%, rgba(168, 85, 247, 0.16) 0%, transparent 52%),
+    radial-gradient(circle at 50% 100%, rgba(0, 229, 255, 0.1) 0%, transparent 55%),
+    #040b18;
+  border: 1.5px solid rgba(56, 189, 248, 0.34);
+  border-radius: 16px;
+  padding: 20px 14px 24px;
+  min-height: 290px;
+}
+
+.vtree-canvas {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: max-content;
+  min-width: 100%;
+  margin: 0 auto;
+  transform-origin: top center;
+  transition: transform 0.18s ease;
+}
+
+/* ROOT PURPLE NEON CARD (EXACTLY LIKE "YOU / ID: P001") */
+.vt-root-node {
+  display: inline-flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 185px;
+  max-width: 245px;
+  padding: 11px 16px;
+  border-radius: 15px;
+  background: linear-gradient(145deg, rgba(126, 34, 206, 0.42) 0%, rgba(30, 27, 75, 0.95) 100%);
+  border: 2px solid #e879f9;
+  box-shadow:
+    0 0 22px rgba(217, 70, 239, 0.55),
+    inset 0 0 14px rgba(217, 70, 239, 0.25);
+  color: #fff;
+}
+.vt-root-avatar {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background: rgba(232, 121, 249, 0.22);
+  border: 1.5px solid rgba(240, 171, 252, 0.7);
+  color: #f5d0fe;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 20px;
+  flex-shrink: 0;
+}
+.vt-root-info {
+  text-align: left;
+  min-width: 0;
+}
+.vt-root-kicker {
+  font-size: 14px;
+  font-weight: 800;
+  letter-spacing: 0.6px;
+  color: #ffffff;
+  line-height: 1.15;
+}
+.vt-root-id {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: #f0abfc;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.vt-root-sub {
+  font-size: 10px;
+  color: #34d399;
+  font-weight: 700;
+  margin-top: 2px;
+}
+
+/* VERTICAL STEM DOWN FROM PARENT TO CHILDREN BAR */
+.vt-stem {
+  width: 2px;
+  height: 22px;
+  background: #38bdf8;
+  box-shadow: 0 0 8px rgba(56, 189, 248, 0.8);
+  margin: 0 auto;
+}
+.vt-stem-sm {
+  height: 16px;
+}
+
+/* ORTHOGONAL BRANCH ROW (LEVEL 1 & LEVEL 2) */
+.vt-children-row {
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  position: relative;
+}
+
+.vt-branch {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  position: relative;
+  padding: 20px 8px 0;
+}
+
+/* Horizontal crossbar segment across siblings */
+.vt-branch::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: #38bdf8;
+  box-shadow: 0 0 7px rgba(56, 189, 248, 0.7);
+}
+.vt-branch:first-child::before { left: 50%; }
+.vt-branch:last-child::before  { right: 50%; }
+.vt-branch:only-child::before  { display: none; }
+
+/* Vertical drop line + arrowhead into child node */
+.vt-branch::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  width: 2px;
+  height: 18px;
+  background: #38bdf8;
+  box-shadow: 0 0 7px rgba(56, 189, 248, 0.7);
+}
+
+.vt-arrow-head {
+  width: 0;
+  height: 0;
+  border-left: 5px solid transparent;
+  border-right: 5px solid transparent;
+  border-top: 6px solid #38bdf8;
+  margin-top: -3px;
+  margin-bottom: 2px;
+  filter: drop-shadow(0 0 4px rgba(56, 189, 248, 0.9));
+}
+
+/* LEVEL 1 BLUE NEON NODE CARD (MATCHES P002, P003, P004, P005) */
+.vt-l1-node {
+  min-width: 112px;
+  max-width: 136px;
+  padding: 10px 10px 9px;
+  border-radius: 13px;
+  background: linear-gradient(160deg, rgba(29, 78, 216, 0.42) 0%, rgba(10, 26, 58, 0.96) 100%);
+  border: 1.8px solid #38bdf8;
+  box-shadow:
+    0 0 16px rgba(56, 189, 248, 0.38),
+    inset 0 0 10px rgba(56, 189, 248, 0.16);
+  color: #fff;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  transition: transform 0.16s ease, box-shadow 0.16s ease;
+}
+.vt-l1-node:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 0 22px rgba(0, 229, 255, 0.65);
+}
+.vt-l1-node.is-active-green {
+  background: linear-gradient(160deg, rgba(16, 185, 129, 0.36) 0%, rgba(6, 54, 40, 0.95) 100%);
+  border-color: #10b981;
+  box-shadow: 0 0 18px rgba(16, 185, 129, 0.52);
+}
+.vt-node-user-ico {
+  font-size: 19px;
+  color: #e0f2fe;
+}
+.vt-l1-node.is-active-green .vt-node-user-ico {
+  color: #6ee7b7;
+}
+.vt-l1-id {
+  font-size: 12px;
+  font-weight: 800;
+  color: #ffffff;
+  max-width: 114px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.vt-l1-meta {
+  font-size: 9.5px;
+  font-weight: 700;
+  color: #7dd3fc;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.vt-status-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  display: inline-block;
+}
+.vt-status-dot.on  { background: #10b981; box-shadow: 0 0 7px #10b981; }
+.vt-status-dot.off { background: #fbbf24; }
+
+/* LEVEL 2 COMPACT CYAN PILL CARDS (MATCHES P006..P021) */
+.vt-l2-branch {
+  padding: 16px 3.5px 0;
+}
+.vt-l2-branch::after {
+  height: 14px;
+}
+.vt-l2-node {
+  width: 58px;
+  padding: 7px 4px 6px;
+  border-radius: 10px;
+  background: linear-gradient(175deg, rgba(6, 78, 122, 0.5) 0%, rgba(6, 20, 42, 0.96) 100%);
+  border: 1.4px solid #22d3ee;
+  box-shadow: 0 0 11px rgba(34, 211, 238, 0.3);
+  color: #fff;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  transition: transform 0.15s ease;
+}
+.vt-l2-node:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 0 16px rgba(0, 229, 255, 0.65);
+}
+.vt-l2-node.is-active-green {
+  background: linear-gradient(175deg, rgba(16, 185, 129, 0.38) 0%, rgba(5, 46, 34, 0.96) 100%);
+  border-color: #10b981;
+  box-shadow: 0 0 14px rgba(16, 185, 129, 0.55);
+}
+.vt-l2-ico {
+  font-size: 13px;
+  color: #a5f3fc;
+}
+.vt-l2-node.is-active-green .vt-l2-ico {
+  color: #6ee7b7;
+}
+.vt-l2-id {
+  font-size: 9px;
+  font-weight: 800;
+  color: #fff;
+  max-width: 52px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.vt-l2-titans {
+  font-size: 8px;
+  font-weight: 700;
+  color: #38bdf8;
+}
+.vt-l2-tail {
+  width: 1.5px;
+  height: 9px;
+  background: rgba(56, 189, 248, 0.55);
+  margin-top: 3px;
+}
+.vt-empty-box {
+  margin-top: 10px;
+  padding: 14px 18px;
+  border-radius: 12px;
+  background: rgba(6, 14, 28, 0.8);
+  border: 1px dashed rgba(56, 189, 248, 0.35);
+  color: var(--text-muted);
+  font-size: 12px;
+  text-align: center;
+}
