@@ -15,7 +15,7 @@
   <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet" />
   <!-- Google Fonts -->
   <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="./style.css?v=2.5.0" />
+  <link rel="stylesheet" href="./style.css?v=2.6.0" />
 </head>
 <body>
 
@@ -159,21 +159,6 @@
       </div>
 
       <div class="header-right">
-        <div class="lang-select-wrap compact">
-          <i class="fa-solid fa-globe"></i>
-          <select id="headerLangSelect" class="lang-select" aria-label="Language">
-            <option value="en">EN</option>
-            <option value="hi">HI</option>
-            <option value="bn">BN</option>
-            <option value="mr">MR</option>
-            <option value="te">TE</option>
-            <option value="ta">TA</option>
-            <option value="gu">GU</option>
-            <option value="es">ES</option>
-            <option value="fr">FR</option>
-            <option value="ar">AR</option>
-          </select>
-        </div>
         <button type="button" id="connectBtn" class="wallet-pill">
           <i class="fa-solid fa-circle-check"></i> <span id="hdrShortAddr">0x0000...0000</span>
         </button>
@@ -203,7 +188,7 @@
           </svg></div>
           <div>
             <h3 id="menuUsername">User</h3>
-            <p id="menuUserId">ID #-- • Polygon</p>
+            <p id="menuUserId">Polygon Mainnet</p>
           </div>
         </div>
         <button type="button" id="closeDrawerBtn" class="close-drawer-btn" aria-label="Close Menu">
@@ -285,13 +270,10 @@
               <span id="uStatusBadge" class="status-badge badge-green" data-i18n="status_active">Active</span>
               <h2 class="hero-username" id="uUsername">--</h2>
               <p class="hero-meta">
-                ID: <strong>#<span id="uUserId">--</span></strong> • <span data-i18n="lbl_sponsor">Sponsor</span>: <strong id="uSponsor">--</strong>
+                <span data-i18n="lbl_user_id">User ID</span>: <strong id="uUserId">--</strong> • <span data-i18n="lbl_sponsor">Sponsor</span>: <strong id="uSponsor">--</strong>
               </p>
               <p class="hero-wallet-mono" id="uWalletShort">0x0000...0000</p>
             </div>
-            <button type="button" id="dashOpenMenuBtn" class="btn-chip-cyan">
-              <i class="fa-solid fa-bars"></i> <span data-i18n="btn_menu">Menu</span>
-            </button>
           </div>
 
           <!-- 5x Cap Progress Bar -->
@@ -321,7 +303,7 @@
         </div>
 
         <!-- TODAY'S 1 TITAN = ? POL HIGHLIGHT CARD -->
-        <div class="titan-rate-card" data-jump="viewLevelTree">
+        <div class="titan-rate-card">
           <div class="tr-left">
             <div class="tr-badge">
               <i class="fa-solid fa-bolt"></i> <span data-i18n="titan_rate_live">Live Daily Rate</span>
@@ -332,10 +314,6 @@
               <span data-i18n="titan_rate_pool">Daily Pool:</span> <strong id="dashDailyPoolMini">0 POL</strong> •
               <span data-i18n="titan_rate_active">Active Titans:</span> <strong id="dashGlobalTitansMini">0</strong>
             </div>
-          </div>
-          <div class="tr-right">
-            <i class="fa-solid fa-sitemap"></i>
-            <span data-i18n="titan_rate_tap">Tap to open Daily Level Tree</span>
           </div>
         </div>
 
@@ -494,7 +472,7 @@
         <div class="glass-card">
           <div class="card-head">
             <h3><i class="fa-solid fa-wallet"></i> <span data-i18n="hdr_withdraw_summary">Withdraw &amp; Payout Summary</span></h3>
-            <span class="mini-badge" data-i18n="badge_solvency">Solvency Protected</span>
+            
           </div>
 
           <div class="split-stats">
@@ -519,14 +497,14 @@
           </button>
         </div>
 
-        <div class="glass-card">
+        <div id="batchSyncCard" class="glass-card hidden">
           <div class="card-head">
             <h3><i class="fa-solid fa-arrows-rotate"></i> <span data-i18n="hdr_batch_sync">Batch Sync Account</span></h3>
-            <span class="mini-badge" data-i18n="badge_gas_opt">Gas Optimizer</span>
+            <span class="mini-badge" data-i18n="badge_gas_opt">50+ Days Due</span>
           </div>
-          <p class="muted-text" data-i18n="desc_batch_sync">If your account has not synced for several days, sync daily accruals in batches (1–365 days).</p>
+          <p class="muted-text" data-i18n="desc_batch_sync">You have pending income and have not withdrawn or synced for 50+ days. Sync once to settle your pending daily payouts.</p>
           <div class="copy-row">
-            <input type="number" id="syncDaysInput" class="form-input" value="30" min="1" max="365" />
+            <input type="number" id="syncDaysInput" class="form-input" value="50" min="1" max="365" />
             <button type="button" id="syncAccountBtn" class="btn-primary-glow" style="white-space:nowrap;" data-i18n="btn_sync_days">Sync Days</button>
           </div>
         </div>
@@ -776,6 +754,6 @@
   </div>
 
   <!-- LIVE MODULE CONTROLLER -->
-  <script type="module" src="./ui-app.js?v=2.5.0"></script>
+  <script type="module" src="./ui-app.js?v=2.6.0"></script>
 </body>
 </html>
