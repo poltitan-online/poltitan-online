@@ -1,4 +1,4 @@
-// POLTITAN v3.8 — Security-Hardened Mainnet Controller — Live Mainnet dApp Controller
+// POLTITAN v3.9 — Security-Hardened Mainnet Controller — Live Mainnet dApp Controller
 // Strict Wallet-Only Login (No View-Only / Preview Mode), Hidden Total Users,
 // Pure English Default + 10-Language Translator, Today's 1 Titan = POL Rate, Daily Level Tree
 import { POLTITAN_CONFIG, POLTITAN_ABI } from "./config.js?v=1.0.0";
@@ -440,7 +440,8 @@ async function loadPublicOverview() {
 
     const totalActiveTitans = Number(ov.activeQualifiedTitans || 0n) + Number(ov.activeUnqualifiedTitans || 0n);
     const dailyPoolPol = Number(ethers.formatEther(ov.dailyPoolBalance || 0n));
-    state.oneTitanPol = totalActiveTitans > 0 ? (dailyPoolPol / totalActiveTitans) : 0;
+    const dailyBudgetPol = dailyPoolPol * 0.05; // Exact 5.00% Daily Pool distribution (DAILY_POOL_BPS = 500)
+    state.oneTitanPol = totalActiveTitans > 0 ? (dailyBudgetPol / totalActiveTitans) : 0;
     const oneTitanStr = `${state.oneTitanPol.toFixed(4)} POL`;
 
     $("authTitanRate").textContent = state.oneTitanPol.toFixed(4);
@@ -2572,6 +2573,10 @@ async function handleRetopup() {
   const totalNum = Number(totalStr);
   if (!totalNum || totalNum < POLTITAN_CONFIG.MIN_RETOPUP_POL) {
     showToast(`Minimum Re-Topup amount is ${POLTITAN_CONFIG.MIN_RETOPUP_POL} POL.`, "warn");
+    return;
+  }
+  if (totalNum % 100 !== 0) {
+    showToast("Re-Topup amount must be in multiples of 100 POL (e.g. 200, 300, 400).", "warn");
     return;
   }
   const totalWei = ethers.parseEther(totalStr);
