@@ -1,4 +1,4 @@
-// POLTITAN v4.4 — Security-Hardened Mainnet Controller — Live Mainnet dApp Controller
+// POLTITAN v4.5 — Security-Hardened Mainnet Controller — Live Mainnet dApp Controller
 // Strict Wallet-Only Login (No View-Only / Preview Mode), Hidden Total Users,
 // Pure English Default + 10-Language Translator, Today's 1 Titan = POL Rate, Daily Level Tree
 import { POLTITAN_CONFIG, POLTITAN_ABI } from "./config.js?v=1.0.0";
@@ -89,6 +89,8 @@ const state = {
   chainId: null,
   isCreator: false,
   creatorOnChain: POLTITAN_CONFIG.CREATOR_WALLET.toLowerCase(),
+  rootUserAddr: null,
+  contractDeployTs: 0,
   overview: null,
   dashboard: null,
   levelsCounts: [0n, 0n, 0n, 0n, 0n, 0n, 0n, 0n, 0n, 0n],
@@ -510,14 +512,18 @@ async function loadPublicOverview() {
     if (!ok) return;
   }
   try {
-    const [ov, day, creatorAddr] = await Promise.all([
+    const [ov, day, creatorAddr, rootAddr] = await Promise.all([
       state.readContract.getContractOverview(),
       state.readContract.getCurrentDay(),
-      state.readContract.creatorWallet1()
+      state.readContract.creatorWallet1(),
+      state.readContract.rootUser().catch(() => null)
     ]);
 
     state.overview = ov;
     state.creatorOnChain = creatorAddr.toLowerCase();
+    if (rootAddr && rootAddr !== ethers.ZeroAddress) {
+      state.rootUserAddr = rootAddr.toLowerCase();
+    }
     state.utcCountdownSec = Number(ov.nextUtcCutoffSeconds || 0);
 
     const totalActiveTitans = Number(ov.activeQualifiedTitans || 0n) + Number(ov.activeUnqualifiedTitans || 0n);
@@ -1008,11 +1014,15 @@ function switchNftHistoryTab(tab) {
 }
 
 
-async function loadDashboardJoinDate(targetAddr) {
+async function loadDashboardJoinDate(targetAddr, dash = null) {
   const el = $("uJoinDateTime");
   if (!el || !targetAddr) return;
   const key = targetAddr.toLowerCase();
   const storageKey = `poltitan_join_ts_${key}`;
+  const isRoot = Boolean(
+    (dash && (BigInt(dash.userId || 0n) === 1n || (dash.sponsor || "").toLowerCase() === ZERO_ADDRESS)) ||
+    (state.rootUserAddr && key === state.rootUserAddr)
+  );
 
   // Show cached local timestamp immediately if available
   let cachedTs = 0;
@@ -1025,9 +1035,9 @@ async function loadDashboardJoinDate(targetAddr) {
     el.textContent = "Loading...";
   }
 
-  // Verify exact on-chain registration timestamp from Polygon Blockscout
+  // Verify exact on-chain registration / contract creation timestamp
   try {
-    const info = await fetchJoinTimestamp(targetAddr);
+    const info = await fetchJoinTimestamp(targetAddr, isRoot);
     if (info && info.joinTs > 0) {
       el.textContent = fmtDateTime(info.joinTs);
       try { localStorage.setItem(storageKey, String(info.joinTs)); } catch {}
@@ -1445,14 +1455,14 @@ function renderUserDashboard(targetAddr, d, levels, directs) {
   $("uUsername").textContent = displayUserId;
   $("menuUsername").textContent = displayUserId;
   $("menuUserId").textContent = `${t("lbl_user_id")}: ${shortAddr(targetAddr)}`;
-  $("uWalletShort").textContent = targetAddr;
+  $("uWalletShort").textContent = shortAddr(targetAddr);
   $("hdrShortAddr").textContent = shortAddr(targetAddr);
 
   $("uStatusBadge").textContent = d.isActive ? t("status_active") : t("status_inactive");
   $("uStatusBadge").className = d.isActive ? "status-badge badge-green" : "status-badge badge-gold";
 
   $("uSponsor").textContent = shortAddr(d.sponsor);
-  loadDashboardJoinDate(targetAddr);
+  loadDashboardJoinDate(targetAddr, d);
   $("uDirectCount").textContent = d.directCount.toString();
   $("uQualifiedTitans").textContent = d.liveQualifiedTitans.toString();
   $("uUnqualifiedTitans").textContent = d.liveUnqualifiedTitans.toString();
@@ -1599,33 +1609,155 @@ function fmtShortDate(unixSec) {
   }
 }
 
-async function fetchJoinTimestamp(addr) {
-  const key = addr.toLowerCase();
-  if (state.joinDaysCache.has(key)) return state.joinDaysCache.get(key);
+function buildJoinInfo(key, ts) {
+  const elapsed = Math.max(0, Math.floor((Date.now() / 1000 - ts) / 86400));
+  const daysPaid = Math.min(50, elapsed);
+  const balanceDays = Math.max(0, 50 - daysPaid);
+  const info = { joinTs: ts, endTs: ts + 50 * 86400, daysPaid, balanceDays };
+  state.joinDaysCache.set(key, info);
+  return info;
+}
 
+async function fetchContractCreationTimestamp() {
   const contractLower = POLTITAN_CONFIG.CONTRACT_ADDRESS.toLowerCase();
+  if (state.contractDeployTs > 0) return state.contractDeployTs;
+  const lsKey = `poltitan_contract_deploy_ts_${contractLower}`;
   try {
-    const url = `https://polygon.blockscout.com/api?module=account&action=txlist&address=${key}&startblock=0&endblock=99999999&page=1&offset=50&sort=asc`;
+    const saved = parseInt(localStorage.getItem(lsKey) || "0", 10) || 0;
+    if (saved > 0) {
+      state.contractDeployTs = saved;
+      return saved;
+    }
+  } catch {}
+
+  const saveTs = (ts) => {
+    if (ts > 0) {
+      state.contractDeployTs = ts;
+      try { localStorage.setItem(lsKey, String(ts)); } catch {}
+    }
+    return ts;
+  };
+
+  // Source 1: Blockscout v2 address metadata -> creation_transaction_hash -> RPC/API timestamp
+  try {
+    const res = await fetch(`https://polygon.blockscout.com/api/v2/addresses/${contractLower}`);
+    const data = await res.json();
+    const creationHash = data && (data.creation_transaction_hash || data.creation_tx_hash);
+    if (creationHash) {
+      if (state.readProvider) {
+        try {
+          const tx = await state.readProvider.getTransaction(creationHash);
+          if (tx && tx.blockNumber) {
+            const blk = await state.readProvider.getBlock(tx.blockNumber);
+            if (blk && blk.timestamp) return saveTs(Number(blk.timestamp));
+          }
+        } catch {}
+      }
+      try {
+        const txRes = await fetch(`https://polygon.blockscout.com/api/v2/transactions/${creationHash}`);
+        const txData = await txRes.json();
+        if (txData && txData.timestamp) {
+          const parsed = Math.floor(Date.parse(txData.timestamp) / 1000);
+          if (parsed > 0) return saveTs(parsed);
+        }
+      } catch {}
+    }
+  } catch {}
+
+  // Source 2: Blockscout v1 earliest transaction on contract address
+  try {
+    const url = `https://polygon.blockscout.com/api?module=account&action=txlist&address=${contractLower}&startblock=0&endblock=99999999&page=1&offset=10&sort=asc`;
     const res = await fetch(url);
     const data = await res.json();
     if (data && data.status === "1" && Array.isArray(data.result)) {
+      let minTs = 0;
       for (const tx of data.result) {
         if (tx.isError === "1") continue;
-        if ((tx.to || "").toLowerCase() === contractLower) {
-          const ts = parseInt(tx.timeStamp, 10);
-          if (ts > 0) {
-            const elapsed = Math.max(0, Math.floor((Date.now() / 1000 - ts) / 86400));
-            const daysPaid = Math.min(50, elapsed);
-            const balanceDays = Math.max(0, 50 - daysPaid);
-            const info = { joinTs: ts, endTs: ts + 50 * 86400, daysPaid, balanceDays };
-            state.joinDaysCache.set(key, info);
-            return info;
+        const ts = parseInt(tx.timeStamp, 10) || 0;
+        if (ts > 0 && (minTs === 0 || ts < minTs)) minTs = ts;
+      }
+      if (minTs > 0) return saveTs(minTs);
+    }
+  } catch {}
+
+  // Source 3: Blockscout v1 earliest event log on contract address
+  try {
+    const url = `https://polygon.blockscout.com/api?module=logs&action=getLogs&fromBlock=0&toBlock=latest&address=${contractLower}&page=1&offset=5`;
+    const res = await fetch(url);
+    const data = await res.json();
+    if (data && data.status === "1" && Array.isArray(data.result)) {
+      let minTs = 0;
+      for (const lg of data.result) {
+        const ts = Number(lg.timeStamp) || 0;
+        if (ts > 0 && (minTs === 0 || ts < minTs)) minTs = ts;
+      }
+      if (minTs > 0) return saveTs(minTs);
+    }
+  } catch {}
+
+  return 0;
+}
+
+async function fetchJoinTimestamp(addr, isRootHint = false) {
+  const key = addr.toLowerCase();
+  if (state.joinDaysCache.has(key) && state.joinDaysCache.get(key)) {
+    return state.joinDaysCache.get(key);
+  }
+
+  const contractLower = POLTITAN_CONFIG.CONTRACT_ADDRESS.toLowerCase();
+  const isRoot = Boolean(isRootHint || (state.rootUserAddr && key === state.rootUserAddr));
+
+  // Main / Root ID is created inside contract constructor -> use exact contract deployment time
+  if (isRoot) {
+    const deployTs = await fetchContractCreationTimestamp();
+    if (deployTs > 0) return buildJoinInfo(key, deployTs);
+  }
+
+  const scanTxList = async (sortDir) => {
+    try {
+      const url = `https://polygon.blockscout.com/api?module=account&action=txlist&address=${key}&startblock=0&endblock=99999999&page=1&offset=100&sort=${sortDir}`;
+      const res = await fetch(url);
+      const data = await res.json();
+      if (data && data.status === "1" && Array.isArray(data.result)) {
+        let earliestTs = 0;
+        for (const tx of data.result) {
+          if (tx.isError === "1") continue;
+          const toMatch = (tx.to || "").toLowerCase() === contractLower;
+          const createdMatch = (tx.contractAddress || "").toLowerCase() === contractLower;
+          if (toMatch || createdMatch) {
+            const ts = parseInt(tx.timeStamp, 10) || 0;
+            if (ts > 0 && (earliestTs === 0 || ts < earliestTs)) earliestTs = ts;
+          }
+        }
+        return earliestTs;
+      }
+    } catch {}
+    return 0;
+  };
+
+  // Check newest 100 first (handles wallets with >100 old Polygon txs before joining), then oldest 100
+  let foundTs = await scanTxList("desc");
+  if (!foundTs) foundTs = await scanTxList("asc");
+
+  // Fallback: Blockscout v2 address transactions API
+  if (!foundTs) {
+    try {
+      const res = await fetch(`https://polygon.blockscout.com/api/v2/addresses/${key}/transactions`);
+      const data = await res.json();
+      if (data && Array.isArray(data.items)) {
+        for (const item of data.items) {
+          const toHash = (item.to && item.to.hash ? item.to.hash : "").toLowerCase();
+          const createdHash = (item.created_contract && item.created_contract.hash ? item.created_contract.hash : "").toLowerCase();
+          if (toHash === contractLower || createdHash === contractLower) {
+            const ts = item.timestamp ? Math.floor(Date.parse(item.timestamp) / 1000) : 0;
+            if (ts > 0 && (foundTs === 0 || ts < foundTs)) foundTs = ts;
           }
         }
       }
-    }
-  } catch {}
-  state.joinDaysCache.set(key, null);
+    } catch {}
+  }
+
+  if (foundTs > 0) return buildJoinInfo(key, foundTs);
   return null;
 }
 
@@ -3350,6 +3482,7 @@ function bindEvents() {
       state.treeLoadedFor = null;
       state.histLoadedFor = null;
       state.genCurrentRoot = null;
+      state.joinDaysCache.clear();
       await loadAccountDashboard(state.userAddress);
     }
   });
