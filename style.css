@@ -3811,3 +3811,30 @@ button:disabled { opacity: 0.45; cursor: not-allowed !important; }
 #teamRefLinkInput {
   cursor: pointer;
 }
+
+/* =========================================================
+   v4.3 CLEAN TODAY'S DATE + 1 TITAN VALUE CARD
+   ========================================================= */
+.tr-head-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+.tr-date-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  color: var(--emerald);
+  background: rgba(16, 185, 129, 0.16);
+  border: 1px solid rgba(16, 185, 129, 0.36);
+  padding: 3px 10px;
+  border-radius: 20px;
+}
+.tr-date-pill strong {
+  color: #ecfdf5;
+  font-weight: 700;
+}

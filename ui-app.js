@@ -1,4 +1,4 @@
-// POLTITAN v4.2 — Security-Hardened Mainnet Controller — Live Mainnet dApp Controller
+// POLTITAN v4.3 — Security-Hardened Mainnet Controller — Live Mainnet dApp Controller
 // Strict Wallet-Only Login (No View-Only / Preview Mode), Hidden Total Users,
 // Pure English Default + 10-Language Translator, Today's 1 Titan = POL Rate, Daily Level Tree
 import { POLTITAN_CONFIG, POLTITAN_ABI } from "./config.js?v=1.0.0";
@@ -490,6 +490,20 @@ async function initReadProvider() {
   return false;
 }
 
+function updateTodayTitanDate() {
+  const el = $("dashTitanTodayDate");
+  if (!el) return;
+  try {
+    el.textContent = new Date().toLocaleDateString("en-IN", {
+      day: "2-digit",
+      month: "short",
+      year: "numeric"
+    });
+  } catch {
+    el.textContent = new Date().toDateString();
+  }
+}
+
 async function loadPublicOverview() {
   if (!state.readContract) {
     const ok = await initReadProvider();
@@ -519,8 +533,7 @@ async function loadPublicOverview() {
     if ($("lpNftPool")) $("lpNftPool").textContent = `${fmtPol(ov.nftPoolBalance, 2)} POL`;
 
     $("dashOneTitanPol").textContent = oneTitanStr;
-    $("dashDailyPoolMini").textContent = `${fmtPol(ov.dailyPoolBalance, 2)} POL`;
-    $("dashGlobalTitansMini").textContent = totalActiveTitans.toString();
+    updateTodayTitanDate();
     $("ltTodayTitanPol").textContent = oneTitanStr;
 
     if ($("royGlobalAchievers")) $("royGlobalAchievers").textContent = ov.royaltyAchieversCount.toString();
@@ -3015,6 +3028,7 @@ function bindEvents() {
 async function boot() {
   initLanguage();
   initReferralParam();
+  updateTodayTitanDate();
   bindEvents();
   ensureLogoVideosPlaying();
   document.addEventListener("touchstart", ensureLogoVideosPlaying, { once: true, passive: true });

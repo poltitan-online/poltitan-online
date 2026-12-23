@@ -18,7 +18,7 @@
   <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet" crossorigin="anonymous" />
   <!-- Google Fonts -->
   <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" crossorigin="anonymous" />
-  <link rel="stylesheet" href="./style.css?v=4.2.0" />
+  <link rel="stylesheet" href="./style.css?v=4.3.0" />
 </head>
 <body>
 
@@ -826,15 +826,14 @@
         <!-- TODAY'S 1 TITAN = ? POL HIGHLIGHT CARD -->
         <div class="titan-rate-card">
           <div class="tr-left">
-            <div class="tr-badge">
-              <i class="fa-solid fa-bolt"></i> <span data-i18n="titan_rate_live">Live Daily Rate</span>
+            <div class="tr-head-row">
+              <span class="tr-title" data-i18n="titan_rate_title">Today's 1 Titan Value</span>
+              <span class="tr-date-pill">
+                <i class="fa-regular fa-calendar"></i>
+                <strong id="dashTitanTodayDate">--</strong>
+              </span>
             </div>
-            <div class="tr-title" data-i18n="titan_rate_title">Today's 1 Titan Value</div>
             <div class="tr-value">1 Titan = <span id="dashOneTitanPol">0.0000 POL</span></div>
-            <div class="tr-meta">
-              <span data-i18n="titan_rate_pool">Daily Pool:</span> <strong id="dashDailyPoolMini">0 POL</strong> •
-              <span data-i18n="titan_rate_active">Active Titans:</span> <strong id="dashGlobalTitansMini">0</strong>
-            </div>
           </div>
         </div>
 
@@ -1881,6 +1880,6 @@
   </div>
 
   <!-- LIVE MODULE CONTROLLER -->
-  <script type="module" src="./ui-app.js?v=4.2.0"></script>
+  <script type="module" src="./ui-app.js?v=4.3.0"></script>
 </body>
 </html>
