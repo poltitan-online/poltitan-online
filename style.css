@@ -3735,3 +3735,30 @@ button:disabled { opacity: 0.45; cursor: not-allowed !important; }
 @media (max-width: 920px) {
   .lp-split-overview { grid-template-columns: 1fr; }
 }
+
+/* =========================================================
+   v4.0 NON-CUSTODIAL SAFETY & TRANSPARENCY FOOTER NOTES
+   ========================================================= */
+.lp-foot-safety {
+  margin-top: 12px;
+  padding-top: 12px;
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+  font-size: 11px;
+  color: var(--text-muted);
+  line-height: 1.55;
+  text-align: center;
+}
+.lp-foot-safety i {
+  color: var(--emerald);
+  margin-right: 4px;
+}
+.auth-safety-note {
+  margin-top: 10px;
+  font-size: 10.5px;
+  color: var(--text-muted);
+  line-height: 1.45;
+}
+.auth-safety-note i {
+  color: var(--emerald);
+  margin-right: 4px;
+}

@@ -3,26 +3,22 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <meta name="referrer" content="no-referrer" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://fonts.googleapis.com; font-src 'self' data: https://cdnjs.cloudflare.com https://fonts.gstatic.com; img-src 'self' data: https:; media-src 'self' blob:; connect-src 'self' https: wss:; object-src 'none'; base-uri 'self'; form-action 'self';" />
+  <meta name="referrer" content="strict-origin-when-cross-origin" />
+  <meta name="description" content="POLTITAN — Non-custodial, immutable Polygon PoS (Chain ID 137) smart contract dApp interface. Connect MetaMask, Trust Wallet, or TokenPocket to interact directly on-chain." />
+  <meta name="theme-color" content="#050b14" />
+  <meta property="og:title" content="POLTITAN — Decentralized Polygon Protocol" />
+  <meta property="og:description" content="Non-custodial Polygon PoS (137) smart contract interface with transparent on-chain rules." />
+  <meta property="og:type" content="website" />
+  <link rel="canonical" href="https://poltitan.online/" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' https://cdn.jsdelivr.net https://unpkg.com; style-src 'self' 'unsafe-inline' https://cdnjs.cloudflare.com https://fonts.googleapis.com; font-src 'self' data: https://cdnjs.cloudflare.com https://fonts.gstatic.com; img-src 'self' data: https:; media-src 'self' blob:; connect-src 'self' https: wss:; object-src 'none'; base-uri 'self'; form-action 'self';" />
   <title>POLTITAN — Decentralized Polygon Protocol</title>
-  <!-- Security-Hardened Ethers.js v6 Loader: Self-Hosted Local File First, Safe CDN Fallback -->
-  <script src="./ethers.umd.min.js"></script>
-  <script>
-    if (!window.ethers) {
-      document.write('<script src="https://cdn.jsdelivr.net/npm/ethers@6.13.4/dist/ethers.umd.min.js" crossorigin="anonymous"><\/script>');
-    }
-  </script>
-  <script>
-    if (!window.ethers) {
-      document.write('<script src="https://unpkg.com/ethers@6.13.4/dist/ethers.umd.min.js" crossorigin="anonymous"><\/script>');
-    }
-  </script>
+  <!-- Clean Local-First Ethers.js v6 Loader (Zero Inline Scripts) -->
+  <script src="./ethers.umd.min.js" defer></script>
   <!-- FontAwesome -->
   <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet" crossorigin="anonymous" />
   <!-- Google Fonts -->
   <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" crossorigin="anonymous" />
-  <link rel="stylesheet" href="./style.css?v=3.9.0" />
+  <link rel="stylesheet" href="./style.css?v=4.1.0" />
 </head>
 <body>
 
@@ -513,13 +509,19 @@
 
     <!-- FOOTER -->
     <footer class="lp-footer">
-      <div class="lp-container lp-footer-inner">
-        <div class="lp-foot-brand">
-          <strong>POL<span>TITAN</span></strong> · Official Decentralized Polygon Protocol
+      <div class="lp-container">
+        <div class="lp-footer-inner">
+          <div class="lp-foot-brand">
+            <strong>POL<span>TITAN</span></strong> · Official Non-Custodial Polygon dApp
+          </div>
+          <div class="lp-foot-copy">
+            © 2026 poltitan.online • Verified on Polygon Mainnet (137)
+          </div>
         </div>
-        <div class="lp-foot-copy">
-          © 2026 poltitan.online • Verified on Polygon Mainnet (137)
-        </div>
+        <p class="lp-foot-safety">
+          <i class="fa-solid fa-lock"></i>
+          Non-custodial Web3 interface: POLTITAN never asks for your seed phrase, private key, or unlimited token approvals. Every action executes directly with the immutable Polygon smart contract (0xa45D...145f).
+        </p>
       </div>
     </footer>
   </div>
@@ -621,7 +623,7 @@
 
         <div class="input-group">
           <label for="regSponsorInput" data-i18n="lbl_sponsor_input">Sponsor ID, Username, or Wallet (0x...)</label>
-          <input type="text" id="regSponsorInput" class="form-input" data-i18n-placeholder="ph_sponsor_input" placeholder="e.g. PolTitan or 0x..." autocomplete="off" />
+          <input type="text" id="regSponsorInput" class="form-input" data-i18n-placeholder="ph_sponsor_input" placeholder="Enter Sponsor ID, Username, or 0x..." autocomplete="off" />
         </div>
 
         <button type="button" id="registerBtn" class="btn-emerald-glow full-width">
@@ -636,6 +638,9 @@
           <span id="authContractShort">0xa45D...145f</span>
           <i class="fa-regular fa-copy"></i>
         </button>
+        <p class="auth-safety-note">
+          <i class="fa-solid fa-lock"></i> Non-custodial wallet connection only. We never request your seed phrase or private key.
+        </p>
       </div>
     </div>
   </div>
@@ -1874,6 +1879,6 @@
   </div>
 
   <!-- LIVE MODULE CONTROLLER -->
-  <script type="module" src="./ui-app.js?v=3.9.0"></script>
+  <script type="module" src="./ui-app.js?v=4.1.0"></script>
 </body>
 </html>
