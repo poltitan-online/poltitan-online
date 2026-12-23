@@ -3838,3 +3838,128 @@ button:disabled { opacity: 0.45; cursor: not-allowed !important; }
   color: #ecfdf5;
   font-weight: 700;
 }
+
+/* =========================================================
+   v4.4 UNIQUE PER-USER 3D NFT COLOR THEMES & SIDE SALE BUTTON
+   ========================================================= */
+.nft-slab-spinner {
+  --nft-border: linear-gradient(145deg, #00e5ff 0%, #8247e5 45%, #fbbf24 100%);
+  --nft-slice: linear-gradient(160deg, #6d28d9 0%, #3b0764 45%, #0ea5e9 100%);
+  --nft-slice-border: rgba(192, 132, 252, 0.5);
+  --nft-glow-a: rgba(130, 71, 229, 0.42);
+  --nft-glow-b: rgba(0, 229, 255, 0.28);
+  --nft-inner-radial: rgba(130, 71, 229, 0.36);
+  --nft-inner-top: #161038;
+  --nft-inner-bottom: #060d1c;
+  --nft-accent: #00e5ff;
+  --nft-gold: #fbbf24;
+  --nft-chip-bg: rgba(245, 158, 11, 0.2);
+  --nft-chip-border: rgba(251, 191, 36, 0.45);
+  --nft-chip-color: #fde68a;
+  --nft-seal-bg: rgba(130, 71, 229, 0.35);
+  --nft-seal-border: rgba(192, 132, 252, 0.55);
+}
+
+.nft-slab-spinner .nft-slab-slice {
+  background: var(--nft-slice);
+  border-color: var(--nft-slice-border);
+}
+
+.nft-slab-spinner .nft-slab-face {
+  background: var(--nft-border);
+  box-shadow:
+    0 18px 40px rgba(0, 0, 0, 0.72),
+    0 0 28px var(--nft-glow-a),
+    0 0 18px var(--nft-glow-b);
+}
+
+.nft-slab-spinner .nft-slab-inner {
+  background:
+    radial-gradient(circle at 50% 42%, var(--nft-inner-radial) 0%, rgba(10, 18, 36, 0.96) 64%),
+    linear-gradient(170deg, var(--nft-inner-top) 0%, var(--nft-inner-bottom) 100%);
+}
+
+.nft-slab-spinner .nsf-brand {
+  border-color: var(--nft-seal-border);
+}
+.nft-slab-spinner .nsf-brand strong {
+  color: var(--nft-accent);
+}
+.nft-slab-spinner .nsf-status-chip {
+  background: var(--nft-chip-bg);
+  border-color: var(--nft-chip-border);
+  color: var(--nft-chip-color);
+}
+.nft-slab-spinner .nsf-bottom {
+  border-color: var(--nft-seal-border);
+}
+.nft-slab-spinner .nsf-pass-title {
+  color: var(--nft-gold);
+}
+.nft-slab-spinner .nsf-owner-name {
+  text-shadow: 0 0 12px var(--nft-glow-b);
+}
+.nft-slab-spinner .nsb-seal-ring {
+  background: radial-gradient(circle, var(--nft-seal-bg), rgba(6, 13, 28, 0.9));
+  border-color: var(--nft-seal-border);
+  box-shadow: 0 0 24px var(--nft-glow-a);
+}
+.nft-slab-spinner .nsb-sub {
+  color: var(--nft-accent);
+}
+.nft-slab-spinner .nsb-owner-box {
+  border-color: var(--nft-seal-border);
+}
+
+/* CLEAN ACTION BAR: HISTORY LEFT + COMPACT SIDE SALE BUTTON RIGHT */
+.nft-action-bar {
+  display: flex;
+  align-items: stretch;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 4px;
+}
+
+.nft-hist-side-btn {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 10px 12px !important;
+  font-size: 11.5px !important;
+  line-height: 1.25;
+  text-align: left;
+  justify-content: flex-start !important;
+}
+
+.btn-nft-sale-side {
+  flex: 0 0 auto;
+  min-width: 104px;
+  padding: 10px 18px;
+  border-radius: 12px;
+  border: 1.5px solid rgba(52, 211, 153, 0.65);
+  background: linear-gradient(135deg, #34d399 0%, #10b981 52%, #059669 100%);
+  color: #021a11;
+  font-size: 13.5px;
+  font-weight: 800;
+  letter-spacing: 1.2px;
+  text-transform: uppercase;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  white-space: nowrap;
+  box-shadow:
+    0 6px 18px rgba(16, 185, 129, 0.34),
+    0 0 12px rgba(52, 211, 153, 0.22);
+  transition: transform 0.16s ease, box-shadow 0.16s ease;
+}
+.btn-nft-sale-side:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 10px 24px rgba(16, 185, 129, 0.5);
+}
+.btn-nft-sale-side.is-sold {
+  background: linear-gradient(135deg, rgba(192, 132, 252, 0.24) 0%, rgba(130, 71, 229, 0.26) 100%);
+  color: #e9d5ff;
+  border-color: rgba(192, 132, 252, 0.5);
+  box-shadow: none;
+}
