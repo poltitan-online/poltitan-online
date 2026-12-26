@@ -18,7 +18,7 @@
   <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet" crossorigin="anonymous" />
   <!-- Google Fonts -->
   <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" crossorigin="anonymous" />
-  <link rel="stylesheet" href="./style.css?v=4.7.0" />
+  <link rel="stylesheet" href="./style.css?v=4.8.0" />
 </head>
 <body>
 
@@ -718,6 +718,9 @@
         <button type="button" class="menu-item" data-view="viewLevelTree">
           <i class="fa-solid fa-sitemap"></i> <span data-i18n="nav_level_tree">Daily Level Tree</span>
         </button>
+        <button type="button" class="menu-item" data-view="viewTitanBreakdown">
+          <i class="fa-solid fa-bolt"></i> <span data-i18n="nav_my_titans">My Titans (Level-Wise)</span>
+        </button>
         <button type="button" class="menu-item" data-view="viewWithdraw">
           <i class="fa-solid fa-wallet"></i> <span data-i18n="nav_withdraw">Withdraw &amp; Earnings</span>
         </button>
@@ -822,8 +825,8 @@
           </div>
         </div>
 
-        <!-- TODAY'S 1 TITAN = ? POL HIGHLIGHT CARD (TAP -> DAILY LEVEL TREE) -->
-        <div class="titan-rate-card clickable-titan-card" data-jump="viewLevelTree">
+        <!-- TODAY'S 1 TITAN = ? POL + THIS ID'S TOTAL TITANS (TAP -> MY TITANS LEVEL-WISE) -->
+        <div class="titan-rate-card clickable-titan-card" data-jump="viewTitanBreakdown">
           <div class="tr-left">
             <div class="tr-head-row">
               <span class="tr-title" data-i18n="titan_rate_title">Today's 1 Titan Value</span>
@@ -835,6 +838,15 @@
             <div class="tr-value-row">
               <div class="tr-value">1 Titan = <span id="dashOneTitanPol">0.0000 POL</span></div>
               <span class="tr-jump-arrow"><i class="fa-solid fa-chevron-right"></i></span>
+            </div>
+            <div class="tr-my-titan-strip">
+              <span class="tr-mt-left">
+                <i class="fa-solid fa-bolt"></i>
+                <span data-i18n="dash_this_id_titans">This ID's Titans</span>:
+                <strong id="uDashBannerTitans">0</strong>
+                <span id="uDashBannerPendingUtc" class="tr-pending-pill hidden"></span>
+              </span>
+              <span class="tr-mt-link" data-i18n="dash_level_wise_link">Level-Wise →</span>
             </div>
           </div>
         </div>
@@ -889,11 +901,14 @@
             <span class="kpi-sub"><span data-i18n="status_active">Active</span>: <strong id="uTotalTeamActive" class="txt-emerald">0</strong> • <span data-i18n="kpi_tap_levels">Level Details</span></span>
           </div>
 
-          <div class="kpi-card" data-jump="viewLevelTree">
-            <div class="kpi-icon sky"><i class="fa-solid fa-ranking-star"></i></div>
-            <span class="kpi-label" data-i18n="kpi_active_titans">My Active Titans</span>
-            <strong class="kpi-val"><span id="uQualifiedTitans">0</span> <small class="kpi-small">/ <span id="uUnqualifiedTitans">0</span> UQ</small></strong>
-            <span class="kpi-sub" data-i18n="kpi_q_uq">Qualified / Unqualified</span>
+          <div class="kpi-card" data-jump="viewTitanBreakdown">
+            <div class="kpi-icon sky"><i class="fa-solid fa-bolt"></i></div>
+            <span class="kpi-label" data-i18n="kpi_my_titans_built">My Total Titans</span>
+            <strong class="kpi-val"><span id="uTotalTitansDash">0</span> <small class="kpi-small" data-i18n="lt_titans_tag">Titans</small></strong>
+            <span class="kpi-sub">
+              Q: <strong id="uQualifiedTitans" class="txt-emerald">0</strong> • UQ: <strong id="uUnqualifiedTitans">0</strong>
+              <span id="uDashPendingTitansTag" class="kpi-pending-chip hidden"></span>
+            </span>
           </div>
 
           <div class="kpi-card" data-jump="viewRepurchase">
@@ -1145,6 +1160,109 @@
                 <tr><td colspan="4" class="empty-cell" data-i18n="lt_no_ids">No IDs found in this level yet.</td></tr>
               </tbody>
             </table>
+          </div>
+        </div>
+      </section>
+
+
+      <!-- =====================================================
+           VIEW 2C: MY TITANS — LEVEL-WISE TITAN BREAKDOWN (L2-L11)
+           ===================================================== -->
+      <section id="viewTitanBreakdown" class="app-view">
+        <div class="glass-card tb-hero-card">
+          <div class="card-head">
+            <h3><i class="fa-solid fa-bolt"></i> <span data-i18n="hdr_my_titans_page">My Titans — Level-Wise</span></h3>
+            <button type="button" id="refreshTitansPageBtn" class="btn-mini-cyan">
+              <i class="fa-solid fa-rotate"></i> <span data-i18n="btn_refresh_hist">Refresh</span>
+            </button>
+          </div>
+          <p class="muted-text" data-i18n="desc_my_titans_page">Track exact Titans earned from each level (L2–L11), unlocked level status, and estimated daily POL value.</p>
+
+          <!-- PREMIUM HERO SUMMARY BANNER -->
+          <div class="tb-hero-banner">
+            <div class="tb-hb-left">
+              <span class="tb-hb-kicker" data-i18n="tb_total_built_lbl">Total Titans Built (This ID)</span>
+              <div class="tb-hb-count-row">
+                <strong id="tbTotalTitansHero" class="tb-hb-big">0</strong>
+                <span class="tb-hb-unit" data-i18n="lt_titans_tag">Titans</span>
+              </div>
+              <div id="tbPendingUtcPill" class="tb-pending-utc-pill hidden"></div>
+            </div>
+            <div class="tb-hb-right">
+              <span class="tb-hb-est-lbl" data-i18n="tb_est_daily_lbl">Est. Daily Earning</span>
+              <strong id="tbEstDailyPol" class="tb-hb-est-val">0.0000 POL</strong>
+              <span class="tb-hb-rate">1 Titan = <strong id="tbOneTitanRate">0.0000 POL</strong></span>
+            </div>
+          </div>
+
+          <!-- 4 COMPACT TITAN SUMMARY TILES -->
+          <div class="kpi-grid" style="margin-bottom:14px;">
+            <div class="kpi-card static-card">
+              <span class="kpi-label" data-i18n="lt_qualified">Qualified</span>
+              <strong class="kpi-val txt-emerald" id="tbQualifiedVal">0</strong>
+              <span class="kpi-sub" data-i18n="tb_earning_titans">Earning Daily POL</span>
+            </div>
+            <div class="kpi-card static-card">
+              <span class="kpi-label" data-i18n="lt_unqualified">Unqualified</span>
+              <strong class="kpi-val" style="color:var(--gold);" id="tbUnqualifiedVal">0</strong>
+              <span class="kpi-sub" data-i18n="tb_locked_flashover">Locked Level</span>
+            </div>
+            <div class="kpi-card static-card">
+              <span class="kpi-label" data-i18n="tb_unlocked_lvls">Unlocked Levels</span>
+              <strong class="kpi-val txt-cyan" id="tbUnlockedLvlsVal">0 / 10</strong>
+              <span class="kpi-sub" id="tbNextUnlockHint">L2 at 2 Directs</span>
+            </div>
+            <div class="kpi-card" data-jump="viewTotalTeam">
+              <span class="kpi-label" data-i18n="tb_active_l2_l11">Active IDs (L2–L11)</span>
+              <strong class="kpi-val txt-emerald" id="tbActiveDownlinesVal">0</strong>
+              <span class="kpi-sub" data-i18n="kpi_tap_levels">Level Details</span>
+            </div>
+          </div>
+
+          <!-- DIRECTS LEVEL-UNLOCK PROGRESS STRIP -->
+          <div class="tb-unlock-strip">
+            <div class="tb-us-head">
+              <span><i class="fa-solid fa-unlock-keyhole"></i> <span data-i18n="tb_unlock_progress_lbl">Level Unlock Progress (L2–L11)</span></span>
+              <strong><span id="tbDirectsCount">0</span> / 11 <span data-i18n="lbl_directs">Directs</span></strong>
+            </div>
+            <div class="progress-track">
+              <div id="tbUnlockBar" class="progress-fill" style="width: 0%;"></div>
+            </div>
+            <div class="tb-us-note" data-i18n="tb_unlock_rule_note">2 Directs unlock L2, 3 unlock L3 … 11 Directs unlock all 10 Titan levels (L2–L11).</div>
+          </div>
+
+          <!-- SCAN PROGRESS BAR -->
+          <div id="tbScanProgress" class="scan-progress hidden">
+            <i class="fa-solid fa-spinner fa-spin"></i>
+            <span id="tbScanProgressText" data-i18n="lt_scanning">Scanning genealogy levels on Polygon...</span>
+          </div>
+
+          <!-- LEVEL-WISE TITAN CARDS LIST (L2 - L11) -->
+          <div class="tb-list-head">
+            <span><i class="fa-solid fa-layer-group"></i> <span data-i18n="tb_level_breakdown_hdr">Level-Wise Titans (L2 – L11)</span></span>
+            <span class="mini-badge" data-i18n="tb_tap_level_hint">Tap level for IDs</span>
+          </div>
+          <div id="tbLevelsContainer" class="tb-levels-list"></div>
+
+          <!-- TOTAL SUMMARY STRIP & QUICK NAV -->
+          <div class="tb-footer-summary">
+            <div class="tb-fs-row">
+              <span data-i18n="lt_total_row">Total (L2–L11)</span>
+              <strong class="txt-cyan"><span id="tbFooterTotalTitans">0</span> <span data-i18n="lt_titans_tag">Titans</span></strong>
+            </div>
+            <div class="tb-fs-row">
+              <span data-i18n="tb_est_daily_lbl">Est. Daily Earning</span>
+              <strong class="txt-emerald" id="tbFooterEstDailyPol">0.0000 POL</strong>
+            </div>
+          </div>
+
+          <div class="quick-actions-row" style="margin-top:12px;">
+            <button type="button" class="btn-outline-cyan" data-jump="viewLevelTree">
+              <i class="fa-solid fa-sitemap"></i> <span data-i18n="nav_level_tree">Daily Level Tree</span>
+            </button>
+            <button type="button" class="btn-primary-glow" data-jump="viewGenealogy">
+              <i class="fa-solid fa-diagram-project"></i> <span data-i18n="nav_genealogy">Genealogy Tree</span>
+            </button>
           </div>
         </div>
       </section>
@@ -1992,6 +2110,6 @@
   </div>
 
   <!-- LIVE MODULE CONTROLLER -->
-  <script type="module" src="./ui-app.js?v=4.7.0"></script>
+  <script type="module" src="./ui-app.js?v=4.8.0"></script>
 </body>
 </html>
