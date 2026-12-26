@@ -18,7 +18,7 @@
   <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet" crossorigin="anonymous" />
   <!-- Google Fonts -->
   <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" crossorigin="anonymous" />
-  <link rel="stylesheet" href="./style.css?v=4.6.0" />
+  <link rel="stylesheet" href="./style.css?v=4.7.0" />
 </head>
 <body>
 
@@ -146,21 +146,11 @@
 
       <!-- LIVE ON-CHAIN PROTOCOL METRICS BAR (TOTAL USERS STRICTLY HIDDEN) -->
       <div class="lp-container">
-        <div class="lp-live-metrics">
+        <div class="lp-live-metrics lp-live-metrics-2col">
           <div class="lp-metric-card">
             <div class="lp-mc-ico cyan"><i class="fa-solid fa-bolt"></i></div>
             <span class="lp-mc-lbl" data-i18n="lp_stat_titan">Today's 1 TITAN</span>
             <strong class="lp-mc-val txt-cyan"><span id="lpTitanRate">0.0000</span> POL</strong>
-          </div>
-          <div class="lp-metric-card">
-            <div class="lp-mc-ico emerald"><i class="fa-solid fa-coins"></i></div>
-            <span class="lp-mc-lbl" data-i18n="lp_stat_daily_pool">Live Daily Pool</span>
-            <strong class="lp-mc-val txt-emerald" id="lpDailyPool">0 POL</strong>
-          </div>
-          <div class="lp-metric-card">
-            <div class="lp-mc-ico purple"><i class="fa-solid fa-crown"></i></div>
-            <span class="lp-mc-lbl" data-i18n="lp_stat_nft_pool">NFT Reward Pool</span>
-            <strong class="lp-mc-val" style="color:var(--purple);" id="lpNftPool">0 POL</strong>
           </div>
           <div class="lp-metric-card">
             <div class="lp-mc-ico gold"><i class="fa-regular fa-clock"></i></div>
@@ -745,6 +735,9 @@
         <button type="button" class="menu-item" data-view="viewDirectTeam">
           <i class="fa-solid fa-users"></i> <span data-i18n="nav_direct_team">Direct Team &amp; Referral</span>
         </button>
+        <button type="button" class="menu-item" data-view="viewTotalTeam">
+          <i class="fa-solid fa-people-group"></i> <span data-i18n="nav_total_team">Total Team (Level-Wise)</span>
+        </button>
         <button type="button" class="menu-item" data-view="viewNftPool">
           <i class="fa-solid fa-crown"></i> <span data-i18n="nav_nft_pool">NFT Pool &amp; Claims</span>
         </button>
@@ -804,7 +797,7 @@
           </div>
 
           <!-- 5x Cap Progress Bar -->
-          <div class="cap-box">
+          <div class="cap-box clickable-block" data-jump="viewRetopup" title="Tap for Re-Topup & Cap Details">
             <div class="cap-header">
               <span><span data-i18n="lbl_cap_progress">5x Earning Cap</span> (<strong id="uCapPercent">0.0%</strong>)</span>
               <strong><span id="uEarnedGross">0 POL</span> / <span id="uMaxCap">0 POL</span></strong>
@@ -829,8 +822,8 @@
           </div>
         </div>
 
-        <!-- TODAY'S 1 TITAN = ? POL HIGHLIGHT CARD -->
-        <div class="titan-rate-card">
+        <!-- TODAY'S 1 TITAN = ? POL HIGHLIGHT CARD (TAP -> DAILY LEVEL TREE) -->
+        <div class="titan-rate-card clickable-titan-card" data-jump="viewLevelTree">
           <div class="tr-left">
             <div class="tr-head-row">
               <span class="tr-title" data-i18n="titan_rate_title">Today's 1 Titan Value</span>
@@ -839,7 +832,10 @@
                 <strong id="dashTitanTodayDate">--</strong>
               </span>
             </div>
-            <div class="tr-value">1 Titan = <span id="dashOneTitanPol">0.0000 POL</span></div>
+            <div class="tr-value-row">
+              <div class="tr-value">1 Titan = <span id="dashOneTitanPol">0.0000 POL</span></div>
+              <span class="tr-jump-arrow"><i class="fa-solid fa-chevron-right"></i></span>
+            </div>
           </div>
         </div>
 
@@ -870,7 +866,7 @@
           </button>
         </div>
 
-        <!-- 4 CORE KPI CARDS -->
+        <!-- 6 CORE CLICKABLE KPI CARDS (EVERY CARD OPENS ITS DEDICATED PAGE) -->
         <div class="kpi-grid">
           <div class="kpi-card" data-jump="viewWithdraw">
             <div class="kpi-icon emerald"><i class="fa-solid fa-coins"></i></div>
@@ -886,6 +882,13 @@
             <span class="kpi-sub" data-i18n="kpi_tap_team">Tap for team list</span>
           </div>
 
+          <div class="kpi-card" data-jump="viewTotalTeam">
+            <div class="kpi-icon gold"><i class="fa-solid fa-people-group"></i></div>
+            <span class="kpi-label" data-i18n="kpi_total_team">Total Team</span>
+            <strong class="kpi-val" id="uTotalTeamCount">0</strong>
+            <span class="kpi-sub"><span data-i18n="status_active">Active</span>: <strong id="uTotalTeamActive" class="txt-emerald">0</strong> • <span data-i18n="kpi_tap_levels">Level Details</span></span>
+          </div>
+
           <div class="kpi-card" data-jump="viewLevelTree">
             <div class="kpi-icon sky"><i class="fa-solid fa-ranking-star"></i></div>
             <span class="kpi-label" data-i18n="kpi_active_titans">My Active Titans</span>
@@ -899,18 +902,34 @@
             <strong class="kpi-val" id="uRepurchaseBal">0 POL</strong>
             <span class="kpi-sub" data-i18n="kpi_tap_repurchase">Tap for Repurchase &amp; Transfer</span>
           </div>
+
+          <div class="kpi-card" data-jump="viewNftPool">
+            <div class="kpi-icon purple"><i class="fa-solid fa-crown"></i></div>
+            <span class="kpi-label" data-i18n="kpi_nft_pass">My NFT Pass</span>
+            <strong class="kpi-val" id="uDashNftVal">0 POL</strong>
+            <span class="kpi-sub" data-i18n="kpi_tap_nft">Tap for NFT &amp; Sale</span>
+          </div>
         </div>
 
-        <!-- LIVE EARNING BREAKDOWN MINI STRIP -->
+        <!-- LIVE EARNING BREAKDOWN MINI STRIP (EVERY ROW CLICKABLE TO ITS PAGE) -->
         <div class="glass-card">
           <div class="card-head">
             <h3><i class="fa-solid fa-chart-line"></i> <span data-i18n="hdr_live_earnings">Live Earning Balances</span></h3>
             <button type="button" class="mini-badge clickable-badge" data-jump="viewWithdraw"><span data-i18n="btn_withdraw">Withdraw</span> →</button>
           </div>
           <div class="info-list">
-            <div class="info-row"><span data-i18n="lbl_hold_bal">Hold Balance</span><strong id="uHoldBal">0 POL</strong></div>
-            <div class="info-row"><span data-i18n="lbl_pending_daily">Live Pending Daily</span><strong id="uPendingDaily" class="txt-cyan">0 POL</strong></div>
-            <div class="info-row"><span data-i18n="lbl_pending_royalty">Pending Royalty</span><strong id="uPendingRoyalty" class="txt-emerald">0 POL</strong></div>
+            <div class="info-row info-row-jump" data-jump="viewWithdraw">
+              <span data-i18n="lbl_hold_bal">Hold Balance</span>
+              <strong class="ir-right"><span id="uHoldBal">0 POL</span> <i class="fa-solid fa-chevron-right ir-chev"></i></strong>
+            </div>
+            <div class="info-row info-row-jump" data-jump="viewLevelTree">
+              <span data-i18n="lbl_pending_daily">Live Pending Daily</span>
+              <strong class="ir-right txt-cyan"><span id="uPendingDaily">0 POL</span> <i class="fa-solid fa-chevron-right ir-chev"></i></strong>
+            </div>
+            <div class="info-row info-row-jump" data-jump="viewRoyalty">
+              <span data-i18n="lbl_pending_royalty">Pending Royalty</span>
+              <strong class="ir-right txt-emerald"><span id="uPendingRoyalty">0 POL</span> <i class="fa-solid fa-chevron-right ir-chev"></i></strong>
+            </div>
           </div>
         </div>
 
@@ -1616,6 +1635,92 @@
         </div>
       </section>
 
+
+      <!-- =====================================================
+           VIEW 5B: TOTAL TEAM (LEVEL-WISE L1-L11 & ACTIVE TEAM)
+           ===================================================== -->
+      <section id="viewTotalTeam" class="app-view">
+        <div class="glass-card">
+          <div class="card-head">
+            <h3><i class="fa-solid fa-people-group"></i> <span data-i18n="hdr_total_team">Total Team &amp; Active Details</span></h3>
+            <button type="button" id="scanTotalTeamBtn" class="btn-mini-cyan">
+              <i class="fa-solid fa-rotate"></i> <span data-i18n="btn_refresh_hist">Refresh</span>
+            </button>
+          </div>
+          <p class="muted-text" data-i18n="desc_total_team">View your complete level-wise team (L1–L11) and active team members. Tap any level or member to view full details.</p>
+
+          <!-- SUMMARY STATS -->
+          <div class="kpi-grid" style="margin-bottom:14px;">
+            <div class="kpi-card static-card">
+              <span class="kpi-label" data-i18n="kpi_total_team">Total Team</span>
+              <strong class="kpi-val txt-cyan" id="ttTotalTeamVal">0</strong>
+              <span class="kpi-sub">L1 – L11</span>
+            </div>
+            <div class="kpi-card static-card">
+              <span class="kpi-label" data-i18n="tt_active_team">Active Team</span>
+              <strong class="kpi-val txt-emerald" id="ttActiveTeamVal">0</strong>
+              <span class="kpi-sub" data-i18n="status_active">Active</span>
+            </div>
+            <div class="kpi-card" data-jump="viewDirectTeam">
+              <span class="kpi-label" data-i18n="kpi_directs">Direct Partners</span>
+              <strong class="kpi-val" id="ttDirectsVal">0</strong>
+              <span class="kpi-sub" data-i18n="kpi_tap_team">Tap for team list</span>
+            </div>
+            <div class="kpi-card" data-jump="viewGenealogy">
+              <span class="kpi-label" data-i18n="nav_genealogy">Genealogy Tree</span>
+              <strong class="kpi-val txt-cyan" style="font-size:14px;" data-i18n="gen_view_visual">Visual Tree</strong>
+              <span class="kpi-sub" data-i18n="gen_open_tree">Open Tree →</span>
+            </div>
+          </div>
+
+          <!-- SCAN PROGRESS BAR -->
+          <div id="ttScanProgress" class="scan-progress hidden">
+            <i class="fa-solid fa-spinner fa-spin"></i>
+            <span id="ttScanProgressText" data-i18n="lt_scanning">Scanning genealogy levels on Polygon...</span>
+          </div>
+
+          <!-- LEVEL-WISE TEAM MATRIX TABLE (L1 - L11) -->
+          <div class="table-wrap lt-matrix-wrap">
+            <table class="data-table lt-matrix-table">
+              <thead>
+                <tr>
+                  <th data-i18n="lt_col_level">Level</th>
+                  <th class="th-center" data-i18n="tt_col_total">Total Team</th>
+                  <th class="th-center" data-i18n="tt_col_active">Active Team</th>
+                  <th class="th-center" data-i18n="tt_col_details">Details</th>
+                </tr>
+              </thead>
+              <tbody id="ttMatrixBody">
+                <tr><td colspan="4" class="empty-cell" data-i18n="lt_scanning">Scanning genealogy levels on Polygon...</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- ACTIVE TEAM MEMBERS LIST (ALL LEVELS L1 - L11) -->
+        <div class="glass-card">
+          <div class="card-head">
+            <h3><i class="fa-solid fa-circle-check"></i> <span data-i18n="hdr_active_team_list">Active Team Members (L1–L11)</span></h3>
+            <span class="mini-badge emerald"><span id="ttActiveListBadge">0</span> <span data-i18n="status_active">Active</span></span>
+          </div>
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th data-i18n="lt_col_level">Level</th>
+                  <th data-i18n="lt_th_id">ID / User</th>
+                  <th data-i18n="ld_th_titans">Total Titans</th>
+                  <th data-i18n="lbl_directs">Directs</th>
+                </tr>
+              </thead>
+              <tbody id="ttActiveMembersBody">
+                <tr><td colspan="4" class="empty-cell" data-i18n="tt_no_active">No active team members found yet.</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
       <!-- =====================================================
            VIEW 6: NFT POOL & CLAIMS
            ===================================================== -->
@@ -1887,6 +1992,6 @@
   </div>
 
   <!-- LIVE MODULE CONTROLLER -->
-  <script type="module" src="./ui-app.js?v=4.6.0"></script>
+  <script type="module" src="./ui-app.js?v=4.7.0"></script>
 </body>
 </html>
