@@ -3963,3 +3963,68 @@ button:disabled { opacity: 0.45; cursor: not-allowed !important; }
   border-color: rgba(192, 132, 252, 0.5);
   box-shadow: none;
 }
+
+/* =========================================================
+   v4.6 NEW JOINING SPONSOR ID VERIFY (CHECK BUTTON & CARD)
+   ========================================================= */
+.btn-check-sponsor {
+  white-space: nowrap;
+  padding: 0 14px !important;
+  flex-shrink: 0;
+}
+
+.form-input.is-valid-sponsor {
+  border-color: #10b981 !important;
+  box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.22);
+}
+
+.sponsor-check-box {
+  margin-top: 8px;
+  padding: 9px 12px;
+  border-radius: 11px;
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1.45;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.sponsor-check-box.checking {
+  background: rgba(0, 229, 255, 0.1);
+  border: 1px solid rgba(0, 229, 255, 0.34);
+  color: var(--cyan);
+}
+
+.sponsor-check-box.ok {
+  background: rgba(16, 185, 129, 0.14);
+  border: 1px solid rgba(16, 185, 129, 0.48);
+  color: #ecfdf5;
+}
+.sponsor-check-box.ok i {
+  color: #22c55e;
+  font-size: 15px;
+  flex-shrink: 0;
+}
+.sponsor-check-box.ok strong {
+  color: #34d399;
+}
+
+.sponsor-check-box.err {
+  background: rgba(251, 191, 36, 0.13);
+  border: 1px solid rgba(251, 191, 36, 0.44);
+  color: #fde68a;
+}
+.sponsor-check-box.err i {
+  color: #fbbf24;
+  font-size: 14px;
+  flex-shrink: 0;
+}
+
+.scb-meta {
+  display: block;
+  font-size: 10.5px;
+  color: var(--cyan);
+  font-weight: 500;
+  margin-top: 2px;
+}
