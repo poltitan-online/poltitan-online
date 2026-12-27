@@ -4448,3 +4448,15 @@ button:disabled { opacity: 0.45; cursor: not-allowed !important; }
     text-align: left;
   }
 }
+
+/* =========================================================
+   v5.0 POL-TITAN NFT TITLE FIT ON 3D COLLECTIBLE SLAB
+   ========================================================= */
+.nsf-pass-title {
+  letter-spacing: 1.5px;
+  font-size: 10.5px;
+}
+.nsb-title {
+  font-size: 14.5px;
+  letter-spacing: 1.3px;
+}
