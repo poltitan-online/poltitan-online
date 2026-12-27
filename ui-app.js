@@ -1,4 +1,4 @@
-// POLTITAN v5.2 — Security-Hardened Mainnet Controller — Live Mainnet dApp Controller
+// POLTITAN v5.3 — Security-Hardened Mainnet Controller — Live Mainnet dApp Controller
 // Strict Wallet-Only Login (No View-Only / Preview Mode), Hidden Total Users,
 // Pure English Default + 10-Language Translator, Today's 1 Titan = POL Rate, Daily Level Tree
 import { POLTITAN_CONFIG, POLTITAN_ABI } from "./config.js?v=1.0.0";
@@ -9,6 +9,12 @@ const PINNED_CONTRACT_ADDRESS = "0xa45Dc132044a85D1d5879943B65f6944Be62145f";
 const ETHERS_FALLBACK_URLS = [
   "https://cdn.jsdelivr.net/npm/ethers@6.13.4/dist/ethers.umd.min.js",
   "https://unpkg.com/ethers@6.13.4/dist/ethers.umd.min.js"
+];
+const ARCHIVE_RPC_URLS = [
+  "https://polygon-bor-rpc.publicnode.com",
+  "https://polygon.drpc.org",
+  "https://1rpc.io/matic",
+  "https://polygon.llamarpc.com"
 ];
 
 let ethersLoadPromise = null;
@@ -97,6 +103,9 @@ const state = {
   creatorStatus: null,
   oneTitanPol: 0,
   liveGlobalTitans: 0,
+  currentUtcDay: 0,
+  fixedTitanRateDay: 0,
+  utcRolloverFiredForDay: 0,
   utcCountdownSec: 0,
   nftCountdownSec: 0,
   sweepCountdownSec: 0,
@@ -523,14 +532,49 @@ async function initReadProvider() {
   return false;
 }
 
+function getDailyRateCacheKey(utcDay) {
+  return `poltitan_fixed_titan_rate_v1_${POLTITAN_CONFIG.CONTRACT_ADDRESS.toLowerCase()}_${utcDay}`;
+}
+
+function loadLockedDailyRate(utcDay) {
+  if (!utcDay) return null;
+  try {
+    const raw = localStorage.getItem(getDailyRateCacheKey(utcDay));
+    if (!raw) return null;
+    const parsed = JSON.parse(raw);
+    if (parsed && Number(parsed.day) === Number(utcDay) && Number.isFinite(Number(parsed.rate)) && Number(parsed.rate) > 0) {
+      return parsed;
+    }
+  } catch {}
+  return null;
+}
+
+function saveLockedDailyRate(utcDay, rate, verified, source) {
+  if (!utcDay || !Number.isFinite(rate) || rate <= 0) return;
+  try {
+    const existing = loadLockedDailyRate(utcDay);
+    if (existing && existing.verified && !verified) return;
+    localStorage.setItem(getDailyRateCacheKey(utcDay), JSON.stringify({
+      day: Number(utcDay),
+      rate: Number(rate),
+      verified: Boolean(verified),
+      source: String(source || ""),
+      ts: Math.floor(Date.now() / 1000)
+    }));
+  } catch {}
+}
+
 function updateTodayTitanDate() {
   const el = $("dashTitanTodayDate");
   if (!el) return;
   try {
-    el.textContent = new Date().toLocaleDateString("en-IN", {
+    const utcDay = state.currentUtcDay || Math.floor(Date.now() / 1000 / 86400);
+    const dt = new Date(utcDay * 86400 * 1000);
+    el.textContent = dt.toLocaleDateString("en-IN", {
       day: "2-digit",
       month: "short",
-      year: "numeric"
+      year: "numeric",
+      timeZone: "UTC"
     });
   } catch {
     el.textContent = new Date().toDateString();
@@ -556,11 +600,11 @@ function updateOneTitanRateUI() {
 }
 
 async function resolveLiveGlobalTitans(ov) {
-  if (!state.readContract || !ov) return;
+  if (!state.readContract || !ov) {
+    return { effectiveActiveTitans: 0, sumLivePendingPol: 0 };
+  }
   try {
     const ovActiveTitans = Number(ov.activeQualifiedTitans || 0n) + Number(ov.activeUnqualifiedTitans || 0n);
-    const dailyPoolPol = Number(ethers.formatEther(ov.dailyPoolBalance || 0n));
-    const dailyBudgetPol = dailyPoolPol * 0.05; // Exact 5.00% Daily Pool distribution (DAILY_POOL_BPS = 500)
 
     const addrSet = new Set();
     const addresses = [];
@@ -577,7 +621,6 @@ async function resolveLiveGlobalTitans(ov) {
 
     if (state.rootUserAddr) addUnique(state.rootUserAddr);
 
-    // Fast parallel scan via userById(1..120) — finishes in 1 batch for small protocols
     let scannedAllUsers = false;
     const MAX_SCAN_IDS = 120;
     const ID_BATCH = 12;
@@ -601,9 +644,11 @@ async function resolveLiveGlobalTitans(ov) {
       }
     }
 
-    if (addresses.length === 0) return;
+    if (addresses.length === 0) {
+      state.liveGlobalTitans = ovActiveTitans;
+      return { effectiveActiveTitans: ovActiveTitans, sumLivePendingPol: 0 };
+    }
 
-    // Fetch live simulated dashboards (accounts for unsettled UTC day transitions before any write tx)
     let liveGlobalTitans = 0;
     let usersWithPending = 0;
     let sumLivePendingPol = 0;
@@ -625,7 +670,6 @@ async function resolveLiveGlobalTitans(ov) {
       }
     }
 
-    // Secondary check: if liveQualifiedTitans + liveUnqualifiedTitans was 0, check level arrays
     if (liveGlobalTitans === 0) {
       let levelSumTitans = 0;
       for (let i = 0; i < addresses.length; i += DASH_BATCH) {
@@ -655,18 +699,232 @@ async function resolveLiveGlobalTitans(ov) {
     }
 
     state.liveGlobalTitans = effectiveActiveTitans;
-
-    if (effectiveActiveTitans > 0) {
-      if (dailyBudgetPol > 0) {
-        state.oneTitanPol = dailyBudgetPol / effectiveActiveTitans;
-      } else if (sumLivePendingPol > 0) {
-        state.oneTitanPol = sumLivePendingPol / effectiveActiveTitans;
-      }
-      updateOneTitanRateUI();
-    }
+    return { effectiveActiveTitans, sumLivePendingPol };
   } catch (err) {
     console.warn("resolveLiveGlobalTitans warning:", err?.message || err);
+    const fallbackTitans = Number(ov.activeQualifiedTitans || 0n) + Number(ov.activeUnqualifiedTitans || 0n);
+    state.liveGlobalTitans = fallbackTitans;
+    return { effectiveActiveTitans: fallbackTitans, sumLivePendingPol: 0 };
   }
+}
+
+async function fetchContractTxsForUtcDay(utcDay) {
+  const contractLower = POLTITAN_CONFIG.CONTRACT_ADDRESS.toLowerCase();
+  const todayUtcStart = Number(utcDay) * 86400;
+  const nextUtcStart = todayUtcStart + 86400;
+
+  const [v1Txs, v2Txs] = await Promise.all([
+    fetchBlockscoutList("txlist", contractLower, "desc", 60),
+    fetchBlockscoutV2Txs(contractLower)
+  ]);
+
+  const txMap = new Map();
+  for (const tx of [...v2Txs, ...v1Txs]) {
+    if (!tx || !tx.hash) continue;
+    const hk = tx.hash.toLowerCase();
+    if (!txMap.has(hk) || (!txMap.get(hk).input && tx.input) || (!txMap.get(hk).blockNumber && tx.blockNumber)) {
+      txMap.set(hk, tx);
+    }
+  }
+
+  const settleSelectors = new Set([
+    ethers.id("register(address)").slice(0, 10).toLowerCase(),
+    ethers.id("registerByUsername(string)").slice(0, 10).toLowerCase(),
+    ethers.id("retopup(uint256,uint256)").slice(0, 10).toLowerCase(),
+    ethers.id("withdraw()").slice(0, 10).toLowerCase(),
+    ethers.id("syncAccountBatch(address,uint256)").slice(0, 10).toLowerCase(),
+    ethers.id("collectCappedFlashover(address[])").slice(0, 10).toLowerCase(),
+    ethers.id("claimNftFund()").slice(0, 10).toLowerCase(),
+    ethers.id("refillShortfall()").slice(0, 10).toLowerCase()
+  ]);
+
+  const list = [];
+  for (const tx of txMap.values()) {
+    if (tx.isError === "1") continue;
+    if ((tx.to || "").toLowerCase() !== contractLower) continue;
+    const ts = parseInt(tx.timeStamp, 10) || 0;
+    if (ts < todayUtcStart || ts >= nextUtcStart) continue;
+    const inp = (tx.input || "").toLowerCase();
+    const sel = inp.slice(0, 10);
+    if (!settleSelectors.has(sel)) continue;
+    list.push({
+      hash: tx.hash,
+      input: tx.input || "",
+      value: tx.value || "0",
+      timeStamp: ts,
+      blockNumber: parseInt(tx.blockNumber, 10) || 0,
+      selector: sel
+    });
+  }
+
+  // Sort ascending (earliest settling tx of today's UTC day first)
+  list.sort((a, b) => (a.timeStamp - b.timeStamp) || (a.blockNumber - b.blockNumber));
+  return list;
+}
+
+async function estimateTxDailyPoolInflow(tx, iface) {
+  if (!tx || !tx.selector) return 0;
+  const selReg = ethers.id("register(address)").slice(0, 10).toLowerCase();
+  const selRegUser = ethers.id("registerByUsername(string)").slice(0, 10).toLowerCase();
+  const selRetopup = ethers.id("retopup(uint256,uint256)").slice(0, 10).toLowerCase();
+
+  if (tx.selector === selRetopup) {
+    try {
+      const parsed = iface.parseTransaction({ data: tx.input, value: tx.value });
+      if (parsed && parsed.args && parsed.args.length >= 1) {
+        return Number(ethers.formatEther(parsed.args[0])) * 0.50;
+      }
+    } catch {}
+    return Number(ethers.formatEther(BigInt(tx.value || "0"))) * 0.50;
+  }
+
+  if (tx.selector === selReg || tx.selector === selRegUser) {
+    // 1st/2nd direct: 10 POL creator fee + 80 POL daily pool; 3rd+ direct: 5 POL creator fee + 130 POL daily pool
+    const creatorLower = (state.creatorOnChain || POLTITAN_CONFIG.CREATOR_WALLET).toLowerCase();
+    const contractLower = POLTITAN_CONFIG.CONTRACT_ADDRESS.toLowerCase();
+    try {
+      const creatorWei = await fetchTxInternalTransferToUser(tx.hash, contractLower, creatorLower);
+      if (creatorWei > 0n) {
+        const creatorPol = Number(ethers.formatEther(creatorWei));
+        return creatorPol <= 6 ? 130 : 80;
+      }
+    } catch {}
+    return 80;
+  }
+
+  return 0;
+}
+
+async function fetchOverviewAtBlock(blockNumber) {
+  if (!blockNumber || blockNumber <= 0) return null;
+  const blockTag = Number(blockNumber);
+
+  // 1. Try current readContract first
+  if (state.readContract) {
+    try {
+      const ov = await state.readContract.getContractOverview({ blockTag });
+      if (ov) return ov;
+    } catch {}
+  }
+
+  // 2. Fallback to archive-capable Polygon RPCs
+  for (const url of ARCHIVE_RPC_URLS) {
+    try {
+      const p = new ethers.JsonRpcProvider(url, POLTITAN_CONFIG.CHAIN_ID, { staticNetwork: true });
+      const histContract = new ethers.Contract(POLTITAN_CONFIG.CONTRACT_ADDRESS, POLTITAN_ABI, p);
+      const ov = await histContract.getContractOverview({ blockTag });
+      if (ov) return ov;
+    } catch {}
+  }
+  return null;
+}
+
+async function resolveFixedDailyTitanRate(ov, curDay) {
+  if (!state.readContract || !ov || !curDay) return;
+
+  // If we already verified and locked today's exact UTC day rate, keep it locked all day!
+  const cached = loadLockedDailyRate(curDay);
+  if (cached && cached.verified && cached.rate > 0) {
+    state.oneTitanPol = cached.rate;
+    state.fixedTitanRateDay = curDay;
+    updateOneTitanRateUI();
+    await resolveLiveGlobalTitans(ov);
+    return;
+  }
+
+  const iface = new ethers.Interface(POLTITAN_ABI);
+  const [{ effectiveActiveTitans, sumLivePendingPol }, settleTxsToday] = await Promise.all([
+    resolveLiveGlobalTitans(ov),
+    fetchContractTxsForUtcDay(curDay)
+  ]);
+
+  const livePoolPol = Number(ethers.formatEther(ov.dailyPoolBalance || 0n));
+
+  // CASE A: Today's UTC day HAS already been settled by at least 1 write transaction
+  if (settleTxsToday.length > 0) {
+    const firstTx = settleTxsToday[0];
+    let firstBlock = firstTx.blockNumber || 0;
+    if (!firstBlock && firstTx.hash && state.readProvider) {
+      try {
+        const rec = await state.readProvider.getTransactionReceipt(firstTx.hash);
+        if (rec && rec.blockNumber) firstBlock = Number(rec.blockNumber);
+      } catch {}
+    }
+
+    // Priority 1: Exact on-chain historical state right before & at first settlement block
+    if (firstBlock > 1) {
+      const [ovPre, ovPost] = await Promise.all([
+        fetchOverviewAtBlock(firstBlock - 1),
+        fetchOverviewAtBlock(firstBlock)
+      ]);
+      if (ovPre && ovPost) {
+        const prePoolPol = Number(ethers.formatEther(ovPre.dailyPoolBalance || 0n));
+        const postPoolPol = Number(ethers.formatEther(ovPost.dailyPoolBalance || 0n));
+        const tx0Inflow = await estimateTxDailyPoolInflow(firstTx, iface);
+        const poolRightAfterSettle = Math.max(0, postPoolPol - tx0Inflow);
+        const settledTitans = Number(ovPost.activeQualifiedTitans || 0n) + Number(ovPost.activeUnqualifiedTitans || 0n);
+        const dayTitans = settledTitans > 0 ? settledTitans : effectiveActiveTitans;
+
+        if (dayTitans > 0 && prePoolPol > 0 && poolRightAfterSettle > 0 && prePoolPol > poolRightAfterSettle + 0.0001) {
+          const todayBudgetPol = Math.abs(poolRightAfterSettle - prePoolPol * 0.95) < 0.05
+            ? (prePoolPol * 0.05)
+            : (poolRightAfterSettle / 19);
+          const fixedRate = todayBudgetPol / dayTitans;
+          if (Number.isFinite(fixedRate) && fixedRate > 0) {
+            state.oneTitanPol = fixedRate;
+            state.fixedTitanRateDay = curDay;
+            saveLockedDailyRate(curDay, fixedRate, true, "chain-snapshot");
+            updateOneTitanRateUI();
+            return;
+          }
+        } else if (dayTitans === 0) {
+          state.oneTitanPol = 0;
+          state.fixedTitanRateDay = curDay;
+          updateOneTitanRateUI();
+          return;
+        }
+      }
+    }
+
+    // Priority 2: Exact deterministic reverse-math from livePoolPol minus today's inflows
+    if (effectiveActiveTitans > 0 && livePoolPol > 0) {
+      let totalInflowsToday = 0;
+      for (const tx of settleTxsToday) {
+        totalInflowsToday += await estimateTxDailyPoolInflow(tx, iface);
+      }
+      const poolAfterSettle = Math.max(0, livePoolPol - totalInflowsToday);
+      if (poolAfterSettle > 0) {
+        const todayBudgetPol = poolAfterSettle / 19; // Exact 5% distributed before 0.95x deduction
+        const fixedRate = todayBudgetPol / effectiveActiveTitans;
+        if (Number.isFinite(fixedRate) && fixedRate > 0) {
+          state.oneTitanPol = fixedRate;
+          state.fixedTitanRateDay = curDay;
+          saveLockedDailyRate(curDay, fixedRate, true, "reverse-math");
+          updateOneTitanRateUI();
+          return;
+        }
+      }
+    }
+  }
+
+  // CASE B: Today's UTC day has NOT had any settling tx yet (pre-settlement live calculation for today!)
+  if (effectiveActiveTitans > 0) {
+    const todayBudgetPol = livePoolPol * 0.05;
+    const rate = todayBudgetPol > 0
+      ? (todayBudgetPol / effectiveActiveTitans)
+      : (sumLivePendingPol > 0 ? (sumLivePendingPol / effectiveActiveTitans) : 0);
+    if (Number.isFinite(rate) && rate > 0) {
+      state.oneTitanPol = rate;
+      state.fixedTitanRateDay = curDay;
+      saveLockedDailyRate(curDay, rate, false, "pre-settle");
+      updateOneTitanRateUI();
+      return;
+    }
+  }
+
+  state.oneTitanPol = 0;
+  state.fixedTitanRateDay = curDay;
+  updateOneTitanRateUI();
 }
 
 async function loadPublicOverview() {
@@ -682,6 +940,14 @@ async function loadPublicOverview() {
       state.readContract.rootUser().catch(() => null)
     ]);
 
+    const curDay = Number(day || 0n) || Math.floor(Date.now() / 1000 / 86400);
+    const dayChanged = state.currentUtcDay > 0 && state.currentUtcDay !== curDay;
+    state.currentUtcDay = curDay;
+    if (dayChanged) {
+      state.fixedTitanRateDay = 0;
+      state.oneTitanPol = 0;
+    }
+
     state.overview = ov;
     state.creatorOnChain = creatorAddr.toLowerCase();
     if (rootAddr && rootAddr !== ethers.ZeroAddress) {
@@ -689,18 +955,15 @@ async function loadPublicOverview() {
     }
     state.utcCountdownSec = Number(ov.nextUtcCutoffSeconds || 0);
 
-    const totalActiveTitans = Number(ov.activeQualifiedTitans || 0n) + Number(ov.activeUnqualifiedTitans || 0n);
-    const dailyPoolPol = Number(ethers.formatEther(ov.dailyPoolBalance || 0n));
-    const dailyBudgetPol = dailyPoolPol * 0.05; // Exact 5.00% Daily Pool distribution (DAILY_POOL_BPS = 500)
-    if (totalActiveTitans > 0) {
-      state.liveGlobalTitans = Math.max(state.liveGlobalTitans || 0, totalActiveTitans);
-      state.oneTitanPol = dailyBudgetPol / totalActiveTitans;
-    } else if (state.liveGlobalTitans > 0 && dailyBudgetPol > 0) {
-      state.oneTitanPol = dailyBudgetPol / state.liveGlobalTitans;
+    // Show today's locked cached rate immediately (zero flicker!) while verifying on-chain
+    const cachedRate = loadLockedDailyRate(curDay);
+    if (cachedRate && cachedRate.rate > 0) {
+      state.oneTitanPol = cachedRate.rate;
+      state.fixedTitanRateDay = curDay;
+      updateOneTitanRateUI();
     } else {
-      state.oneTitanPol = 0;
+      updateTodayTitanDate();
     }
-    updateOneTitanRateUI();
 
     if ($("royGlobalAchievers")) $("royGlobalAchievers").textContent = ov.royaltyAchieversCount.toString();
     if ($("repGlobalPoolMirror")) $("repGlobalPoolMirror").textContent = `${fmtPol(ov.totalRepurchasePool)} POL`;
@@ -717,10 +980,8 @@ async function loadPublicOverview() {
 
     startTickTimer();
 
-    // Sync exact live active Titans across users (handles unsettled UTC days before first write tx)
-    if (dailyPoolPol > 0) {
-      await resolveLiveGlobalTitans(ov);
-    }
+    // Resolve and lock today's exact fixed 1 Titan rate for the entire UTC day (00:00 UTC / 5:30 AM IST)
+    await resolveFixedDailyTitanRate(ov, curDay);
   } catch (err) {
     console.error("loadPublicOverview error:", err);
   }
@@ -747,7 +1008,18 @@ function startTickTimer() {
   };
   renderTimers();
   state.timerHandle = setInterval(() => {
-    if (state.utcCountdownSec > 0) state.utcCountdownSec--;
+    if (state.utcCountdownSec > 0) {
+      state.utcCountdownSec--;
+      if (state.utcCountdownSec === 0 && state.currentUtcDay > 0 && state.utcRolloverFiredForDay !== state.currentUtcDay) {
+        state.utcRolloverFiredForDay = state.currentUtcDay;
+        setTimeout(async () => {
+          await loadPublicOverview();
+          if (state.userAddress) {
+            await loadAccountDashboard(state.userAddress, false);
+          }
+        }, 3500);
+      }
+    }
     if (state.nftCountdownSec > 0) state.nftCountdownSec--;
     if (state.sweepCountdownSec > 0) state.sweepCountdownSec--;
     renderTimers();
@@ -1809,7 +2081,7 @@ function renderUserDashboard(targetAddr, d, levels, directs) {
     for (let k = 0; k < levels.length; k++) myLevelSum += Number(levels[k] || 0n);
   }
   const myEffectiveTitans = Math.max(myLiveTitans, myLevelSum);
-  if (state.oneTitanPol <= 0) {
+  if (state.oneTitanPol <= 0 && state.fixedTitanRateDay !== state.currentUtcDay) {
     const ovPoolPol = state.overview ? Number(ethers.formatEther(state.overview.dailyPoolBalance || 0n)) : 0;
     const ovBudgetPol = ovPoolPol * 0.05;
     const myPendingPol = Number(ethers.formatEther(d.livePendingDaily || 0n));
@@ -3241,6 +3513,7 @@ async function fetchBlockscoutV2Txs(addr) {
     if (data && Array.isArray(data.items)) {
       return data.items.map((item) => ({
         hash: item.hash || "",
+        blockNumber: String(item.block_number || item.block || "0"),
         to: (item.to && item.to.hash) ? item.to.hash : "",
         from: (item.from && item.from.hash) ? item.from.hash : "",
         input: item.raw_input || "",
@@ -3860,6 +4133,9 @@ async function sendTx(btnEl, labelPending, txFactory, successMsg, onConfirmed = 
   btnEl.disabled = true;
   btnEl.textContent = labelPending;
   state.txInProgress = true;
+  const preTxDay = state.currentUtcDay || Math.floor(Date.now() / 1000 / 86400);
+  const preTxRate = Number(state.oneTitanPol || 0);
+  const preTxPoolWei = state.overview ? BigInt(state.overview.dailyPoolBalance || 0n) : 0n;
 
   try {
     const tx = await txFactory();
@@ -3878,6 +4154,22 @@ async function sendTx(btnEl, labelPending, txFactory, successMsg, onConfirmed = 
     if (typeof onConfirmed === "function") {
       try {
         await onConfirmed(tx.hash, receipt);
+      } catch {}
+    }
+
+    // Preserve today's fixed 1 Titan rate immediately if this tx settled/updated today's Daily Pool
+    if (preTxDay > 0 && preTxRate > 0 && state.readContract) {
+      try {
+        const [ovCheck, dayCheck] = await Promise.all([
+          state.readContract.getContractOverview(),
+          state.readContract.getCurrentDay()
+        ]);
+        const postDay = Number(dayCheck || 0n) || preTxDay;
+        if (postDay === preTxDay && ovCheck && BigInt(ovCheck.dailyPoolBalance || 0n) !== preTxPoolWei) {
+          saveLockedDailyRate(preTxDay, preTxRate, true, "pre-tx-lock");
+          state.oneTitanPol = preTxRate;
+          state.fixedTitanRateDay = preTxDay;
+        }
       } catch {}
     }
 
