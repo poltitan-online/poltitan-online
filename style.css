@@ -4479,3 +4479,44 @@ button:disabled { opacity: 0.45; cursor: not-allowed !important; }
 .nft-slab-sheen {
   will-change: transform;
 }
+
+/* =========================================================
+   v5.6 IN-APP NFT SALE 2-STEP CONFIRMATION MODAL
+   ========================================================= */
+.nft-confirm-card {
+  max-width: 400px;
+}
+.nft-confirm-warn-box {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  background: rgba(251, 191, 36, 0.12);
+  border: 1px solid rgba(251, 191, 36, 0.42);
+  border-radius: 13px;
+  padding: 12px 13px;
+  margin-bottom: 13px;
+}
+.nft-confirm-warn-box i {
+  color: var(--gold);
+  font-size: 18px;
+  margin-top: 2px;
+  flex-shrink: 0;
+}
+.nft-confirm-warn-box p {
+  font-size: 12px;
+  color: #fef3c7;
+  line-height: 1.5;
+  margin: 0;
+}
+.nft-confirm-details {
+  background: #060e1c;
+  border: 1px solid var(--border-soft);
+  border-radius: 13px;
+  padding: 4px 13px;
+  margin-bottom: 16px;
+}
+.nft-confirm-actions {
+  display: grid;
+  grid-template-columns: 1fr 1.25fr;
+  gap: 10px;
+}

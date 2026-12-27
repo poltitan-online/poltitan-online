@@ -18,7 +18,7 @@
   <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet" crossorigin="anonymous" />
   <!-- Google Fonts -->
   <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" crossorigin="anonymous" />
-  <link rel="stylesheet" href="./style.css?v=5.5.0" />
+  <link rel="stylesheet" href="./style.css?v=5.6.0" />
 </head>
 <body>
 
@@ -2108,7 +2108,47 @@
     </div>
   </div>
 
+
+  <!-- =========================================================
+       NFT SALE 2-STEP CONFIRMATION MODAL (PREVENTS ACCIDENTAL SALE)
+       ========================================================= -->
+  <div id="nftSaleConfirmModal" class="modal-overlay hidden">
+    <div class="modal-card nft-confirm-card">
+      <div class="modal-head">
+        <h3><i class="fa-solid fa-shield-halved"></i> <span data-i18n="hdr_confirm_nft_sale">Confirm NFT Sale</span></h3>
+        <button type="button" id="closeNftSaleConfirmBtn" class="close-drawer-btn" aria-label="Close">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <div class="nft-confirm-warn-box">
+        <i class="fa-solid fa-triangle-exclamation"></i>
+        <p data-i18n="desc_confirm_nft_sale">Are you sure you want to sell your POL-TITAN NFT? This is a 1-time permanent sale. Tap Confirm (OK) to continue to your wallet.</p>
+      </div>
+
+      <div class="info-list nft-confirm-details">
+        <div class="info-row">
+          <span data-i18n="nft_user_id_lbl">NFT User ID</span>
+          <strong id="nftConfirmUserId">--</strong>
+        </div>
+        <div class="info-row">
+          <span data-i18n="nft_value_lbl">NFT Value</span>
+          <strong id="nftConfirmAmountPol" class="txt-emerald">0 POL</strong>
+        </div>
+      </div>
+
+      <div class="nft-confirm-actions">
+        <button type="button" id="cancelNftSaleBtn" class="btn-outline-cyan">
+          <i class="fa-solid fa-xmark"></i> <span data-i18n="btn_cancel">Cancel</span>
+        </button>
+        <button type="button" id="confirmNftSaleOkBtn" class="btn-emerald-glow">
+          <i class="fa-solid fa-circle-check"></i> <span data-i18n="btn_confirm_ok">Confirm (OK)</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
   <!-- LIVE MODULE CONTROLLER -->
-  <script type="module" src="./ui-app.js?v=5.5.0"></script>
+  <script type="module" src="./ui-app.js?v=5.6.0"></script>
 </body>
 </html>
