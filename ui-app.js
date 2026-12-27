@@ -1,4 +1,4 @@
-// POLTITAN v4.8 — Security-Hardened Mainnet Controller — Live Mainnet dApp Controller
+// POLTITAN v4.9 — Security-Hardened Mainnet Controller — Live Mainnet dApp Controller
 // Strict Wallet-Only Login (No View-Only / Preview Mode), Hidden Total Users,
 // Pure English Default + 10-Language Translator, Today's 1 Titan = POL Rate, Daily Level Tree
 import { POLTITAN_CONFIG, POLTITAN_ABI } from "./config.js?v=1.0.0";
@@ -96,6 +96,7 @@ const state = {
   levelsCounts: [0n, 0n, 0n, 0n, 0n, 0n, 0n, 0n, 0n, 0n],
   creatorStatus: null,
   oneTitanPol: 0,
+  liveGlobalTitans: 0,
   utcCountdownSec: 0,
   nftCountdownSec: 0,
   sweepCountdownSec: 0,
@@ -174,7 +175,6 @@ function applyLanguage(langCode) {
   }
   if (state.treeLoadedFor) {
     renderLevelMatrixTable();
-  renderTitanBreakdownView();
     renderTotalTeamView();
     renderLevelDetailPage();
   }
@@ -526,6 +526,138 @@ function updateTodayTitanDate() {
   }
 }
 
+function updateOneTitanRateUI() {
+  const rateNum = Number.isFinite(state.oneTitanPol) && state.oneTitanPol > 0 ? state.oneTitanPol : 0;
+  const ratePlain = rateNum.toFixed(4);
+  const oneTitanStr = `${ratePlain} POL`;
+
+  if ($("authTitanRate")) $("authTitanRate").textContent = ratePlain;
+  if ($("lpHeroTitanRate")) $("lpHeroTitanRate").textContent = ratePlain;
+  if ($("lpTitanRate")) $("lpTitanRate").textContent = ratePlain;
+  if ($("dashOneTitanPol")) $("dashOneTitanPol").textContent = oneTitanStr;
+  if ($("ltTodayTitanPol")) $("ltTodayTitanPol").textContent = oneTitanStr;
+  if ($("tbOneTitanRate")) $("tbOneTitanRate").textContent = oneTitanStr;
+  updateTodayTitanDate();
+
+  if (state.dashboard) {
+    renderTitanBreakdownView();
+  }
+}
+
+async function resolveLiveGlobalTitans(ov) {
+  if (!state.readContract || !ov) return;
+  try {
+    const ovActiveTitans = Number(ov.activeQualifiedTitans || 0n) + Number(ov.activeUnqualifiedTitans || 0n);
+    const dailyPoolPol = Number(ethers.formatEther(ov.dailyPoolBalance || 0n));
+    const dailyBudgetPol = dailyPoolPol * 0.05; // Exact 5.00% Daily Pool distribution (DAILY_POOL_BPS = 500)
+
+    const addrSet = new Set();
+    const addresses = [];
+    const addUnique = (a) => {
+      if (!a || a === ethers.ZeroAddress) return false;
+      const low = a.toLowerCase();
+      if (low === ZERO_ADDRESS) return false;
+      if (!addrSet.has(low)) {
+        addrSet.add(low);
+        addresses.push(ethers.getAddress(a));
+      }
+      return true;
+    };
+
+    if (state.rootUserAddr) addUnique(state.rootUserAddr);
+
+    // Fast parallel scan via userById(1..120) — finishes in 1 batch for small protocols
+    let scannedAllUsers = false;
+    const MAX_SCAN_IDS = 120;
+    const ID_BATCH = 12;
+    for (let start = 1; start <= MAX_SCAN_IDS; start += ID_BATCH) {
+      const ids = [];
+      for (let i = start; i < start + ID_BATCH && i <= MAX_SCAN_IDS; i++) ids.push(i);
+      const batchAddrs = await Promise.all(
+        ids.map((id) => state.readContract.userById(BigInt(id)).catch(() => null))
+      );
+      let hitEmpty = false;
+      for (const addr of batchAddrs) {
+        if (!addr || addr === ethers.ZeroAddress || addr.toLowerCase() === ZERO_ADDRESS) {
+          hitEmpty = true;
+        } else {
+          addUnique(addr);
+        }
+      }
+      if (hitEmpty) {
+        scannedAllUsers = true;
+        break;
+      }
+    }
+
+    if (addresses.length === 0) return;
+
+    // Fetch live simulated dashboards (accounts for unsettled UTC day transitions before any write tx)
+    let liveGlobalTitans = 0;
+    let usersWithPending = 0;
+    let sumLivePendingPol = 0;
+    const DASH_BATCH = 10;
+    for (let i = 0; i < addresses.length; i += DASH_BATCH) {
+      const slice = addresses.slice(i, i + DASH_BATCH);
+      const resArr = await Promise.all(
+        slice.map((addr) => state.readContract.getUserDirectDashboard(addr).catch(() => null))
+      );
+      for (const d of resArr) {
+        if (!d) continue;
+        const tCount = Number(d.liveQualifiedTitans || 0n) + Number(d.liveUnqualifiedTitans || 0n);
+        liveGlobalTitans += tCount;
+        const pendWei = BigInt(d.livePendingDaily || 0n);
+        if (pendWei > 0n) {
+          usersWithPending++;
+          sumLivePendingPol += Number(ethers.formatEther(pendWei));
+        }
+      }
+    }
+
+    // Secondary check: if liveQualifiedTitans + liveUnqualifiedTitans was 0, check level arrays
+    if (liveGlobalTitans === 0) {
+      let levelSumTitans = 0;
+      for (let i = 0; i < addresses.length; i += DASH_BATCH) {
+        const slice = addresses.slice(i, i + DASH_BATCH);
+        const lvlArr = await Promise.all(
+          slice.map((addr) => state.readContract.getUserActiveTitansByLevel(addr).catch(() => null))
+        );
+        for (const lvls of lvlArr) {
+          if (!lvls) continue;
+          for (let k = 0; k < lvls.length; k++) {
+            levelSumTitans += Number(lvls[k] || 0n);
+          }
+        }
+      }
+      if (levelSumTitans > 0) liveGlobalTitans = levelSumTitans;
+    }
+
+    let effectiveActiveTitans = 0;
+    if (scannedAllUsers && liveGlobalTitans > 0) {
+      effectiveActiveTitans = liveGlobalTitans;
+    } else if (ovActiveTitans > 0) {
+      effectiveActiveTitans = Math.max(ovActiveTitans, liveGlobalTitans);
+    } else if (liveGlobalTitans > 0) {
+      effectiveActiveTitans = liveGlobalTitans;
+    } else if (usersWithPending > 0) {
+      effectiveActiveTitans = usersWithPending;
+    }
+
+    state.liveGlobalTitans = effectiveActiveTitans;
+
+    if (effectiveActiveTitans > 0) {
+      if (dailyBudgetPol > 0) {
+        state.oneTitanPol = dailyBudgetPol / effectiveActiveTitans;
+      } else if (sumLivePendingPol > 0) {
+        state.oneTitanPol = sumLivePendingPol / effectiveActiveTitans;
+      }
+      updateOneTitanRateUI();
+    }
+  } catch (err) {
+    console.warn("resolveLiveGlobalTitans warning:", err?.message || err);
+  }
+}
+
 async function loadPublicOverview() {
   if (!state.readContract) {
     const ok = await initReadProvider();
@@ -549,18 +681,15 @@ async function loadPublicOverview() {
     const totalActiveTitans = Number(ov.activeQualifiedTitans || 0n) + Number(ov.activeUnqualifiedTitans || 0n);
     const dailyPoolPol = Number(ethers.formatEther(ov.dailyPoolBalance || 0n));
     const dailyBudgetPol = dailyPoolPol * 0.05; // Exact 5.00% Daily Pool distribution (DAILY_POOL_BPS = 500)
-    state.oneTitanPol = totalActiveTitans > 0 ? (dailyBudgetPol / totalActiveTitans) : 0;
-    const oneTitanStr = `${state.oneTitanPol.toFixed(4)} POL`;
-
-    $("authTitanRate").textContent = state.oneTitanPol.toFixed(4);
-    if ($("lpHeroTitanRate")) $("lpHeroTitanRate").textContent = state.oneTitanPol.toFixed(4);
-    if ($("lpTitanRate")) $("lpTitanRate").textContent = state.oneTitanPol.toFixed(4);
-
-    $("dashOneTitanPol").textContent = oneTitanStr;
-    updateTodayTitanDate();
-    $("ltTodayTitanPol").textContent = oneTitanStr;
-    if ($("tbOneTitanRate")) $("tbOneTitanRate").textContent = oneTitanStr;
-    if (state.dashboard) renderTitanBreakdownView();
+    if (totalActiveTitans > 0) {
+      state.liveGlobalTitans = Math.max(state.liveGlobalTitans || 0, totalActiveTitans);
+      state.oneTitanPol = dailyBudgetPol / totalActiveTitans;
+    } else if (state.liveGlobalTitans > 0 && dailyBudgetPol > 0) {
+      state.oneTitanPol = dailyBudgetPol / state.liveGlobalTitans;
+    } else {
+      state.oneTitanPol = 0;
+    }
+    updateOneTitanRateUI();
 
     if ($("royGlobalAchievers")) $("royGlobalAchievers").textContent = ov.royaltyAchieversCount.toString();
     if ($("repGlobalPoolMirror")) $("repGlobalPoolMirror").textContent = `${fmtPol(ov.totalRepurchasePool)} POL`;
@@ -573,6 +702,11 @@ async function loadPublicOverview() {
     }
 
     startTickTimer();
+
+    // Sync exact live active Titans across users (handles unsettled UTC days before first write tx)
+    if (dailyPoolPol > 0) {
+      await resolveLiveGlobalTitans(ov);
+    }
   } catch (err) {
     console.error("loadPublicOverview error:", err);
   }
@@ -1564,7 +1698,30 @@ function renderUserDashboard(targetAddr, d, levels, directs) {
   syncRepurchaseCreditLog(targetAddr, d.repurchaseBalance);
   syncRetopupCalculator(repPol);
 
+  // Ensure Today's 1 TITAN is live on Dashboard even if public overview had 0 unsettled stored titans
+  const myLiveTitans = Number(d.liveQualifiedTitans || 0n) + Number(d.liveUnqualifiedTitans || 0n);
+  let myLevelSum = 0;
+  if (levels && levels.length) {
+    for (let k = 0; k < levels.length; k++) myLevelSum += Number(levels[k] || 0n);
+  }
+  const myEffectiveTitans = Math.max(myLiveTitans, myLevelSum);
+  if (state.oneTitanPol <= 0) {
+    const ovPoolPol = state.overview ? Number(ethers.formatEther(state.overview.dailyPoolBalance || 0n)) : 0;
+    const ovBudgetPol = ovPoolPol * 0.05;
+    const myPendingPol = Number(ethers.formatEther(d.livePendingDaily || 0n));
+    if (ovBudgetPol > 0 && myEffectiveTitans > 0) {
+      const denom = Math.max(state.liveGlobalTitans || 0, myEffectiveTitans);
+      state.oneTitanPol = ovBudgetPol / denom;
+      updateOneTitanRateUI();
+    } else if (myPendingPol > 0) {
+      const denom = Math.max(1, myEffectiveTitans);
+      state.oneTitanPol = ovBudgetPol > 0 ? Math.min(ovBudgetPol, myPendingPol / denom) : (myPendingPol / denom);
+      updateOneTitanRateUI();
+    }
+  }
+
   renderLevelMatrixTable();
+  renderTitanBreakdownView();
 
   // Direct Referrals Table (No View-Only Inspect — PolygonScan link only)
   $("directListCount").textContent = directs.length.toString();
@@ -2055,20 +2212,51 @@ function renderTitanBreakdownView() {
   const onChainTotal = liveQ + liveUQ;
   const oneTitan = Number(state.oneTitanPol || 0);
 
-  // Per-level data L2..L11
+  // Per-level data L2..L11 (reconciles unsettled UTC day deltas when liveQ+liveUQ > stored levelsCounts)
+  let rawLevelSum = 0;
+  const rawLevels = [];
+  for (let lvl = 2; lvl <= 11; lvl++) {
+    const c = Number(state.levelsCounts[lvl - 2] || 0n);
+    const nodes = state.treeLevelsData[lvl] || [];
+    const activeIds = nodes.filter((n) => n.isActive).length;
+    rawLevelSum += c;
+    rawLevels.push({ lvl, base: c, activeIds, totalIds: nodes.length, unlocked: directCnt >= lvl });
+  }
+
+  let unsettledExtra = Math.max(0, onChainTotal - rawLevelSum);
+  if (unsettledExtra > 0) {
+    // Pass 1: assign unsettled live Titans to unlocked levels with active IDs
+    for (const item of rawLevels) {
+      if (unsettledExtra <= 0) break;
+      if (item.unlocked && item.activeIds > item.base) {
+        const add = Math.min(unsettledExtra, item.activeIds - item.base);
+        item.base += add;
+        unsettledExtra -= add;
+      }
+    }
+    // Pass 2: assign any remaining unsettled live Titans to locked levels with active IDs
+    for (const item of rawLevels) {
+      if (unsettledExtra <= 0) break;
+      if (!item.unlocked && item.activeIds > item.base) {
+        const add = Math.min(unsettledExtra, item.activeIds - item.base);
+        item.base += add;
+        unsettledExtra -= add;
+      }
+    }
+  }
+
   let sumLevelTitans = 0;
   let sumActiveL2L11 = 0;
   let sumPendingNextUtc = 0;
   let maxLevelVal = 1;
   const rows = [];
 
-  for (let lvl = 2; lvl <= 11; lvl++) {
-    const onChainLvlTitans = Number(state.levelsCounts[lvl - 2] || 0n);
-    const nodes = state.treeLevelsData[lvl] || [];
-    const activeIds = nodes.filter((n) => n.isActive).length;
-    const totalIds = nodes.length;
+  for (const item of rawLevels) {
+    const onChainLvlTitans = item.base;
+    const activeIds = item.activeIds;
+    const totalIds = item.totalIds;
     const pendingToday = Math.max(0, activeIds - onChainLvlTitans);
-    const unlocked = directCnt >= lvl;
+    const unlocked = item.unlocked;
 
     sumLevelTitans += onChainLvlTitans;
     sumActiveL2L11 += activeIds;
@@ -2077,7 +2265,7 @@ function renderTitanBreakdownView() {
     if (activeIds > maxLevelVal) maxLevelVal = activeIds;
 
     rows.push({
-      lvl,
+      lvl: item.lvl,
       onChainLvlTitans,
       activeIds,
       totalIds,
@@ -3995,6 +4183,9 @@ async function boot() {
     return;
   }
   await loadPublicOverview();
+  if ($("regSponsorInput") && $("regSponsorInput").value.trim()) {
+    handleCheckSponsor(true);
+  }
   if (window.ethereum) {
     try {
       const accs = await window.ethereum.request({ method: "eth_accounts" });
