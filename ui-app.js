@@ -1,4 +1,4 @@
-// POLTITAN v5.7 — Security-Hardened Mainnet Controller — Live Mainnet dApp Controller
+// POLTITAN v5.9 — Security-Hardened Mainnet Controller — Live Mainnet dApp Controller
 // Strict Wallet-Only Login (No View-Only / Preview Mode), Hidden Total Users,
 // Pure English Default + 10-Language Translator, Today's 1 Titan = POL Rate, Daily Level Tree
 import { POLTITAN_CONFIG, POLTITAN_ABI } from "./config.js?v=1.0.0";
@@ -157,6 +157,7 @@ const state = {
   genActiveHighlight: false,
   genViewMode: "visual", // "visual" (diagram) | "levels" (L1-L11 cards)
   vtreeZoom: 1,
+  vtreeRenderedDepth: 2,
   genLoading: false,
   // Level Detail Next Page State
   ldLevel: 2,
@@ -281,8 +282,14 @@ function fmtDuration(totalSec) {
 }
 
 function getInjectedEthereum() {
-  if (window.ethereum) return window.ethereum;
   if (window.safepalProvider) return window.safepalProvider;
+  if (window.ethereum) {
+    if (Array.isArray(window.ethereum.providers) && window.ethereum.providers.length > 0) {
+      const sp = window.ethereum.providers.find((p) => p && (p.isSafePal || p.isMetaMask || p.isTrust || p.isTokenPocket));
+      if (sp) return sp;
+    }
+    return window.ethereum;
+  }
   return null;
 }
 
@@ -1378,17 +1385,74 @@ function updateNetworkUI() {
   }
 }
 
-async function fetchWalletBalanceSafe(addr) {
+async function fetchBalanceDirectJsonRpc(addr) {
   if (!addr) return null;
-  if (state.readProvider) {
+  const body = JSON.stringify({
+    jsonrpc: "2.0",
+    id: 1,
+    method: "eth_getBalance",
+    params: [addr, "latest"]
+  });
+  for (const url of POLTITAN_CONFIG.RPC_URLS) {
     try {
-      return await withTimeout(state.readProvider.getBalance(addr), 6000);
+      const res = await withTimeout(fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body
+      }), 5000);
+      if (!res || !res.ok) continue;
+      const j = await res.json();
+      if (j && typeof j.result === "string" && j.result.startsWith("0x")) {
+        return BigInt(j.result);
+      }
     } catch {}
   }
-  if (state.browserProvider && state.browserProvider !== state.readProvider) {
+  return null;
+}
+
+async function fetchWalletBalanceSafe(addr) {
+  if (!addr) return null;
+  // 1. Reliable Polygon readProvider first
+  if (state.readProvider) {
     try {
-      return await withTimeout(state.browserProvider.getBalance(addr), 6000);
+      return await withTimeout(state.readProvider.getBalance(addr), 5500);
     } catch {}
+  }
+  // 2. Direct JSON-RPC fetch across all Polygon RPC URLs (100% immune to SafePal provider bugs)
+  const rpcBal = await fetchBalanceDirectJsonRpc(addr);
+  if (rpcBal !== null) return rpcBal;
+
+  // 3. Direct EIP-1193 eth_getBalance fallback
+  const eth = getInjectedEthereum();
+  if (eth && typeof eth.request === "function") {
+    try {
+      const hex = await withTimeout(eth.request({ method: "eth_getBalance", params: [addr, "latest"] }), 5000);
+      if (typeof hex === "string" && hex.startsWith("0x")) return BigInt(hex);
+    } catch {}
+  }
+  return null;
+}
+
+async function updateWalletBalanceUI(addr) {
+  const bal = await fetchWalletBalanceSafe(addr);
+  if (bal !== null) {
+    const balStr = `${fmtPol(bal, 3)} POL`;
+    if ($("regWalletBal")) $("regWalletBal").textContent = balStr;
+    if ($("walletBalChip")) $("walletBalChip").textContent = `Wallet: ${balStr}`;
+  }
+  return bal;
+}
+
+function parseChainIdValue(val) {
+  if (val === undefined || val === null) return null;
+  if (typeof val === "number" && Number.isFinite(val) && val > 0) return val;
+  if (typeof val === "string") {
+    const trimmed = val.trim();
+    if (!trimmed) return null;
+    const n = trimmed.startsWith("0x") || trimmed.startsWith("0X")
+      ? parseInt(trimmed, 16)
+      : parseInt(trimmed, 10);
+    return Number.isFinite(n) && n > 0 ? n : null;
   }
   return null;
 }
@@ -1405,28 +1469,42 @@ async function connectWallet(silent = false, autoEnter = true) {
     return false;
   }
   try {
-    const accounts = await eth.request({
-      method: silent ? "eth_accounts" : "eth_requestAccounts"
-    });
+    let accounts = [];
+    try {
+      accounts = await eth.request({
+        method: silent ? "eth_accounts" : "eth_requestAccounts"
+      });
+    } catch (reqErr) {
+      if (silent) return false;
+      if (typeof eth.enable === "function") {
+        accounts = await eth.enable();
+      } else {
+        throw reqErr;
+      }
+    }
     if (!accounts || accounts.length === 0) return false;
 
     state.userAddress = ethers.getAddress(accounts[0]);
-    state.browserProvider = new ethers.BrowserProvider(eth);
 
-    // Prefer direct EIP-1193 eth_chainId (avoids SafePal BrowserProvider coalesce errors)
+    // Detect chainId directly via EIP-1193 / provider properties (never fail on SafePal BrowserProvider!)
     let detectedChain = null;
     try {
-      const cidHex = await eth.request({ method: "eth_chainId" });
-      if (cidHex !== undefined && cidHex !== null) {
-        detectedChain = typeof cidHex === "string" ? parseInt(cidHex, cidHex.startsWith("0x") ? 16 : 10) : Number(cidHex);
+      const cidRaw = await eth.request({ method: "eth_chainId" });
+      detectedChain = parseChainIdValue(cidRaw);
+    } catch {}
+    if (!detectedChain) detectedChain = parseChainIdValue(eth.chainId);
+    if (!detectedChain) detectedChain = parseChainIdValue(eth.networkVersion);
+
+    // Initialize BrowserProvider softly (never abort connectWallet if SafePal throws inside getSigner)
+    try {
+      state.browserProvider = new ethers.BrowserProvider(eth);
+      if (!detectedChain) {
+        const network = await state.browserProvider.getNetwork();
+        detectedChain = Number(network.chainId);
       }
     } catch {}
-    if (!detectedChain || !Number.isFinite(detectedChain)) {
-      const network = await state.browserProvider.getNetwork();
-      detectedChain = Number(network.chainId);
-    }
-    state.chainId = detectedChain;
 
+    state.chainId = detectedChain || POLTITAN_CONFIG.CHAIN_ID;
     updateNetworkUI();
 
     if (state.chainId !== POLTITAN_CONFIG.CHAIN_ID) {
@@ -1434,16 +1512,24 @@ async function connectWallet(silent = false, autoEnter = true) {
       return false;
     }
 
+    // Soft signer initialization (SafePal uses direct EIP-1193 eth_sendTransaction even if getSigner fails)
     try {
-      state.signer = await state.browserProvider.getSigner(state.userAddress);
+      if (state.browserProvider) {
+        try {
+          state.signer = await state.browserProvider.getSigner(state.userAddress);
+        } catch {
+          state.signer = await state.browserProvider.getSigner();
+        }
+        state.writeContract = new ethers.Contract(POLTITAN_CONFIG.CONTRACT_ADDRESS, POLTITAN_ABI, state.signer);
+      }
     } catch {
-      state.signer = await state.browserProvider.getSigner();
+      state.signer = null;
+      state.writeContract = null;
     }
-    state.writeContract = new ethers.Contract(POLTITAN_CONFIG.CONTRACT_ADDRESS, POLTITAN_ABI, state.signer);
 
     if (!state.readContract) {
       const rpcOk = await initReadProvider();
-      if (!rpcOk) {
+      if (!rpcOk && state.browserProvider) {
         state.readProvider = state.browserProvider;
         state.readContract = new ethers.Contract(POLTITAN_CONFIG.CONTRACT_ADDRESS, POLTITAN_ABI, state.browserProvider);
       }
@@ -1454,13 +1540,8 @@ async function connectWallet(silent = false, autoEnter = true) {
       }
     }
 
-    // Fetch POL balance via reliable Polygon RPC first (never abort connectWallet on SafePal RPC hiccup!)
-    const bal = await fetchWalletBalanceSafe(state.userAddress);
-    if (bal !== null) {
-      const balStr = `${fmtPol(bal, 3)} POL`;
-      $("regWalletBal").textContent = balStr;
-      $("walletBalChip").textContent = `Wallet: ${balStr}`;
-    }
+    // Fetch POL balance via reliable Polygon RPC (always shows real wallet POL balance on SafePal!)
+    await updateWalletBalanceUI(state.userAddress);
 
     if (autoEnter) {
       await loadAccountDashboard(state.userAddress);
@@ -3397,7 +3478,7 @@ async function openGenealogyRoot(targetAddr, resetStack = false, pushFromCurrent
     let parents = [{ addr: checksumAddr, label: rootLabel }];
     let totalNodes = 0;
     let totalActive = 0;
-    const MAX_GEN_NODES = 180;
+    const MAX_GEN_NODES = 240;
 
     for (let lvl = 1; lvl <= 11; lvl++) {
       if (parents.length === 0 || totalNodes >= MAX_GEN_NODES) break;
@@ -3537,16 +3618,73 @@ function switchGenealogyMode(mode) {
   }
 }
 
-function applyVtreeZoom(val) {
-  state.vtreeZoom = Math.max(0.55, Math.min(1.35, Number(val) || 1));
+function getVisualTreeMaxDepth(zoomVal) {
+  const z = Number(zoomVal) || 1;
+  if (z >= 0.95) return 2;
+  if (z >= 0.80) return 3;
+  if (z >= 0.65) return 5;
+  if (z >= 0.50) return 7;
+  if (z >= 0.35) return 9;
+  return 11;
+}
+
+function updateVtreeSizerLayout(centerHoriz = false) {
+  const vp = $("vtreeViewport");
+  const sizer = $("vtreeSizer");
   const canvas = $("vtreeCanvas");
-  if (canvas) {
-    canvas.style.transform = `scale(${state.vtreeZoom.toFixed(2)})`;
+  if (!vp || !sizer || !canvas) return;
+
+  const z = state.vtreeZoom || 1;
+  const natW = canvas.offsetWidth || canvas.scrollWidth || 0;
+  const natH = canvas.offsetHeight || canvas.scrollHeight || 0;
+  const scaledW = Math.ceil(natW * z);
+  const scaledH = Math.ceil(natH * z);
+  const innerW = Math.max(0, vp.clientWidth - 24);
+
+  const boxW = Math.max(innerW, scaledW);
+  sizer.style.width = `${boxW}px`;
+  sizer.style.height = `${Math.max(220, scaledH + 10)}px`;
+
+  const offsetLeft = scaledW < boxW ? Math.floor((boxW - scaledW) / 2) : 0;
+  canvas.style.left = `${offsetLeft}px`;
+  canvas.style.transform = `scale(${z.toFixed(2)})`;
+
+  if (centerHoriz) {
+    requestAnimationFrame(() => {
+      if (vp.scrollWidth > vp.clientWidth) {
+        vp.scrollLeft = Math.floor((vp.scrollWidth - vp.clientWidth) / 2);
+      } else {
+        vp.scrollLeft = 0;
+      }
+    });
   }
+}
+
+function applyVtreeZoom(val, skipRerender = false) {
+  const clamped = Math.max(0.25, Math.min(1.30, Number(val) || 1));
+  state.vtreeZoom = Math.round(clamped * 100) / 100;
+
   const resetBtn = $("vtreeZoomResetBtn");
   if (resetBtn) {
     resetBtn.textContent = `${Math.round(state.vtreeZoom * 100)}%`;
   }
+  const zoomOutBtn = $("vtreeZoomOutBtn");
+  if (zoomOutBtn) zoomOutBtn.disabled = state.vtreeZoom <= 0.25;
+  const zoomInBtn = $("vtreeZoomInBtn");
+  if (zoomInBtn) zoomInBtn.disabled = state.vtreeZoom >= 1.30;
+
+  const desiredDepth = getVisualTreeMaxDepth(state.vtreeZoom);
+  const depthBadge = $("vtreeDepthBadge");
+  if (depthBadge) {
+    depthBadge.textContent = `L1–L${desiredDepth}`;
+  }
+
+  if (!skipRerender && state.genRootInfo && desiredDepth !== state.vtreeRenderedDepth) {
+    renderVisualDiagramTree();
+    return;
+  }
+
+  updateVtreeSizerLayout(true);
 }
 
 function renderVisualDiagramTree() {
@@ -3554,19 +3692,82 @@ function renderVisualDiagramTree() {
   const info = state.genRootInfo;
   if (!canvas || !info) return;
 
+  const maxDepth = getVisualTreeMaxDepth(state.vtreeZoom);
+  state.vtreeRenderedDepth = maxDepth;
+
   const isOwn = state.userAddress && info.addr.toLowerCase() === state.userAddress.toLowerCase();
   const rootHeading = isOwn ? t("gen_you_label") : info.label;
   const rootIdLine = `ID: ${info.label}`;
   const l1Nodes = state.genLevelsData[1] || [];
-  const l2Nodes = state.genLevelsData[2] || [];
 
-  // Group L2 nodes by their parent L1 address
-  const l2ByParent = new Map();
-  for (const n2 of l2Nodes) {
-    const pKey = (n2.parentAddr || "").toLowerCase();
-    if (!l2ByParent.has(pKey)) l2ByParent.set(pKey, []);
-    l2ByParent.get(pKey).push(n2);
+  // Map children for all scanned levels L2 -> L11 by parent address
+  const childrenByParent = new Map();
+  for (let lvl = 2; lvl <= 11; lvl++) {
+    const arr = state.genLevelsData[lvl] || [];
+    for (const node of arr) {
+      const pKey = (node.parentAddr || "").toLowerCase();
+      if (!pKey) continue;
+      if (!childrenByParent.has(pKey)) childrenByParent.set(pKey, []);
+      childrenByParent.get(pKey).push(node);
+    }
   }
+
+  let deepestVisibleLvl = l1Nodes.length > 0 ? 1 : 0;
+
+  const renderBranchNode = (node, lvl) => {
+    if (lvl > deepestVisibleLvl) deepestVisibleLvl = lvl;
+    const greenCls = node.isActive ? (state.genActiveHighlight ? "is-active-green" : "") : "";
+    const kids = childrenByParent.get(node.addr.toLowerCase()) || [];
+    const canExpandKids = kids.length > 0 && lvl < maxDepth;
+    const hasHiddenBelow = !canExpandKids && (kids.length > 0 || node.directCount > 0);
+    const hiddenCount = kids.length > 0 ? kids.length : node.directCount;
+
+    let branchHtml = "";
+    if (lvl === 1) {
+      branchHtml += `
+        <div class="vt-branch">
+          <div class="vt-arrow-head"></div>
+          <button type="button" class="vt-l1-node ${greenCls}" data-vt-drill="${safeAddr(node.addr)}">
+            <i class="fa-solid fa-user vt-node-user-ico"></i>
+            <span class="vt-l1-id">${escapeHtml(node.label)}</span>
+            <span class="vt-l1-meta">
+              <span class="vt-status-dot ${node.isActive ? "on" : "off"}"></span>
+              ⚡ ${node.totalTitans || 0} • ${node.directCount}D
+            </span>
+          </button>`;
+    } else if (lvl === 2) {
+      branchHtml += `
+        <div class="vt-branch vt-l2-branch">
+          <div class="vt-arrow-head"></div>
+          <button type="button" class="vt-l2-node ${greenCls}" data-vt-drill="${safeAddr(node.addr)}">
+            <i class="fa-solid fa-user vt-l2-ico"></i>
+            <span class="vt-l2-id">${escapeHtml(node.label)}</span>
+            <span class="vt-l2-titans"><span class="vt-status-dot ${node.isActive ? "on" : "off"}"></span> ⚡${node.totalTitans || 0}</span>
+          </button>`;
+    } else {
+      branchHtml += `
+        <div class="vt-branch vt-deep-branch">
+          <div class="vt-arrow-head"></div>
+          <button type="button" class="vt-l3-node ${greenCls}" data-vt-drill="${safeAddr(node.addr)}">
+            <span class="vt-lvl-mini">L${lvl}</span>
+            <span class="vt-l2-id">${escapeHtml(node.label)}</span>
+            <span class="vt-l2-titans"><span class="vt-status-dot ${node.isActive ? "on" : "off"}"></span> ⚡${node.totalTitans || 0}</span>
+          </button>`;
+    }
+
+    if (canExpandKids) {
+      branchHtml += `<div class="vt-stem vt-stem-sm"></div><div class="vt-children-row">`;
+      for (const child of kids) {
+        branchHtml += renderBranchNode(child, lvl + 1);
+      }
+      branchHtml += `</div>`;
+    } else if (hasHiddenBelow) {
+      branchHtml += `<div class="vt-l2-tail"></div><span class="vt-more-pill">+${hiddenCount}</span>`;
+    }
+
+    branchHtml += `</div>`;
+    return branchHtml;
+  };
 
   let html = `
     <div class="vt-root-node">
@@ -3584,59 +3785,20 @@ function renderVisualDiagramTree() {
     html += `<div class="vt-stem"></div><div class="vt-empty-box">${t("gen_no_directs_visual")}</div>`;
   } else {
     html += `<div class="vt-stem"></div><div class="vt-children-row">`;
-
     for (const n1 of l1Nodes) {
-      const greenCls1 = n1.isActive ? (state.genActiveHighlight ? "is-active-green" : "") : "";
-      const kids = l2ByParent.get(n1.addr.toLowerCase()) || [];
-
-      html += `
-        <div class="vt-branch">
-          <div class="vt-arrow-head"></div>
-          <button type="button" class="vt-l1-node ${greenCls1}" data-vt-drill="${safeAddr(n1.addr)}">
-            <i class="fa-solid fa-user vt-node-user-ico"></i>
-            <span class="vt-l1-id">${escapeHtml(n1.label)}</span>
-            <span class="vt-l1-meta">
-              <span class="vt-status-dot ${n1.isActive ? "on" : "off"}"></span>
-              ⚡ ${n1.totalTitans || 0} • ${n1.directCount}D
-            </span>
-          </button>`;
-
-      if (kids.length > 0) {
-        html += `<div class="vt-stem vt-stem-sm"></div><div class="vt-children-row">`;
-        for (const n2 of kids) {
-          const greenCls2 = n2.isActive ? (state.genActiveHighlight ? "is-active-green" : "") : "";
-          html += `
-            <div class="vt-branch vt-l2-branch">
-              <div class="vt-arrow-head"></div>
-              <button type="button" class="vt-l2-node ${greenCls2}" data-vt-drill="${safeAddr(n2.addr)}">
-                <i class="fa-solid fa-user vt-l2-ico"></i>
-                <span class="vt-l2-id">${escapeHtml(n2.label)}</span>
-                <span class="vt-l2-titans"><span class="vt-status-dot ${n2.isActive ? "on" : "off"}"></span> ⚡${n2.totalTitans || 0}</span>
-              </button>
-              ${n2.directCount > 0 ? '<div class="vt-l2-tail"></div>' : ""}
-            </div>`;
-        }
-        html += `</div>`;
-      }
-
-      html += `</div>`;
+      html += renderBranchNode(n1, 1);
     }
-
     html += `</div>`;
   }
 
   canvas.innerHTML = html;
-  applyVtreeZoom(state.vtreeZoom);
 
-  // Center viewport horizontally on initial render
-  const vp = $("vtreeViewport");
-  if (vp) {
-    requestAnimationFrame(() => {
-      if (vp.scrollWidth > vp.clientWidth) {
-        vp.scrollLeft = Math.floor((vp.scrollWidth - vp.clientWidth) / 2);
-      }
-    });
+  const depthBadge = $("vtreeDepthBadge");
+  if (depthBadge) {
+    depthBadge.textContent = deepestVisibleLvl > 0 ? `L1–L${maxDepth}` : "L0";
   }
+
+  applyVtreeZoom(state.vtreeZoom, true);
 
   // Click ANY ID node -> open THAT ID's Genealogy Tree (pushing current root for Back)
   canvas.querySelectorAll("[data-vt-drill]").forEach((btn) => {
@@ -4699,40 +4861,37 @@ async function sendContractCall(methodName, args = [], valueWei = 0n, fallbackGa
     }
   }
 
-  // 3. SafePal Native Path: Direct EIP-1193 eth_sendTransaction avoids Ethers v6 eth_feeHistory / coalesce bug
-  if (isSafePalWallet()) {
-    try {
-      return await sendRawEip1193Tx(eth, state.userAddress, POLTITAN_CONFIG.CONTRACT_ADDRESS, data, valBig, gasLimit);
-    } catch (spErr) {
-      if (isUserRejection(spErr)) throw spErr;
-      const gp = await getPolygonGasPriceWei();
-      return await sendRawEip1193Tx(eth, state.userAddress, POLTITAN_CONFIG.CONTRACT_ADDRESS, data, valBig, gasLimit, gp);
-    }
-  }
-
-  // 4. Standard Wallets (MetaMask, Trust Wallet, TokenPocket, OKX, Bitget):
-  //    Pass pre-estimated gasLimit to skip wallet-side estimateGas; auto-fallback to raw EIP-1193 on coalesce errors!
+  // 3. Universal Native EIP-1193 eth_sendTransaction FIRST (100% immune to Ethers v6 SafePal/Mobile coalesce errors!)
   try {
-    const overrides = { gasLimit };
-    if (valBig > 0n) overrides.value = valBig;
-    return await state.writeContract[methodName](...args, overrides);
-  } catch (wErr) {
-    if (isUserRejection(wErr)) throw wErr;
-    const rev = extractRevertReason(wErr);
+    return await sendRawEip1193Tx(eth, state.userAddress, POLTITAN_CONFIG.CONTRACT_ADDRESS, data, valBig, gasLimit);
+  } catch (eipErr) {
+    if (isUserRejection(eipErr)) throw eipErr;
+    const rev = extractRevertReason(eipErr);
     if (rev) throw new Error(rev);
+
+    // Retry with explicit Polygon legacy gasPrice (for wallets that require gasPrice in eth_sendTransaction)
     try {
-      return await sendRawEip1193Tx(eth, state.userAddress, POLTITAN_CONFIG.CONTRACT_ADDRESS, data, valBig, gasLimit);
-    } catch (fbErr) {
-      if (isUserRejection(fbErr)) throw fbErr;
       const gp = await getPolygonGasPriceWei();
       return await sendRawEip1193Tx(eth, state.userAddress, POLTITAN_CONFIG.CONTRACT_ADDRESS, data, valBig, gasLimit, gp);
+    } catch (gpErr) {
+      if (isUserRejection(gpErr)) throw gpErr;
+      const rev2 = extractRevertReason(gpErr);
+      if (rev2) throw new Error(rev2);
+
+      // Final fallback via Ethers writeContract if available
+      if (state.writeContract) {
+        const overrides = { gasLimit };
+        if (valBig > 0n) overrides.value = valBig;
+        return await state.writeContract[methodName](...args, overrides);
+      }
+      throw gpErr;
     }
   }
 }
 
 async function sendTx(btnEl, labelPending, txFactory, successMsg, onConfirmed = null) {
   if (!assertContractIntegrity()) return false;
-  if (!state.writeContract || state.chainId !== POLTITAN_CONFIG.CHAIN_ID) {
+  if (!state.userAddress || (!state.writeContract && !getInjectedEthereum()) || state.chainId !== POLTITAN_CONFIG.CHAIN_ID) {
     showToast(t("toast_connect_first"), "warn");
     return false;
   }
@@ -4900,9 +5059,11 @@ async function handleRegister() {
     showToast("Web3 library failed to load. Please refresh.", "error");
     return;
   }
-  if (!state.writeContract || state.chainId !== POLTITAN_CONFIG.CHAIN_ID) {
+  if (!state.userAddress || (!state.writeContract && !getInjectedEthereum()) || state.chainId !== POLTITAN_CONFIG.CHAIN_ID) {
     const connected = await connectWallet(false, false);
     if (!connected) return;
+  } else {
+    updateWalletBalanceUI(state.userAddress);
   }
 
   try {

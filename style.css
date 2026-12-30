@@ -4520,3 +4520,97 @@ button:disabled { opacity: 0.45; cursor: not-allowed !important; }
   grid-template-columns: 1fr 1.25fr;
   gap: 10px;
 }
+
+/* =========================================================
+   v5.9 GENEALOGY VISUAL TREE: 25% MIN ZOOM + MULTI-LEVEL L3-L11
+   ========================================================= */
+.vtree-viewport {
+  overflow: auto !important;
+  max-height: 70vh;
+  padding: 16px 12px 20px;
+}
+
+.vtree-sizer {
+  position: relative;
+  margin: 0 auto;
+  min-width: 100%;
+}
+
+.vtree-canvas {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-origin: top left !important;
+  transition: transform 0.16s ease;
+  width: max-content !important;
+  min-width: 0 !important;
+  margin: 0 !important;
+}
+
+.vtree-depth-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(16, 185, 129, 0.14);
+  color: var(--emerald);
+  border: 1px solid rgba(16, 185, 129, 0.42);
+  border-radius: 8px;
+  padding: 4px 8px;
+  font-size: 10.5px;
+  font-weight: 800;
+  letter-spacing: 0.3px;
+  white-space: nowrap;
+}
+
+/* Deeper Level Nodes (L3 - L11) */
+.vt-deep-branch {
+  padding: 14px 3px 0;
+}
+.vt-deep-branch::after {
+  height: 12px;
+}
+.vt-l3-node {
+  width: 56px;
+  padding: 6px 4px 5px;
+  border-radius: 9px;
+  background: linear-gradient(175deg, rgba(30, 58, 138, 0.45) 0%, rgba(7, 18, 38, 0.96) 100%);
+  border: 1.3px solid #38bdf8;
+  box-shadow: 0 0 9px rgba(56, 189, 248, 0.28);
+  color: #fff;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  transition: transform 0.15s ease;
+}
+.vt-l3-node:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 0 15px rgba(0, 229, 255, 0.65);
+}
+.vt-l3-node.is-active-green {
+  background: linear-gradient(175deg, rgba(16, 185, 129, 0.38) 0%, rgba(5, 46, 34, 0.96) 100%);
+  border-color: #10b981;
+  box-shadow: 0 0 13px rgba(16, 185, 129, 0.52);
+}
+.vt-lvl-mini {
+  font-size: 7.5px;
+  font-weight: 800;
+  color: #fde68a;
+  background: rgba(251, 191, 36, 0.16);
+  border: 1px solid rgba(251, 191, 36, 0.38);
+  border-radius: 6px;
+  padding: 0 4px;
+  line-height: 1.3;
+}
+.vt-more-pill {
+  margin-top: 3px;
+  font-size: 8px;
+  font-weight: 800;
+  color: #00e5ff;
+  background: rgba(0, 229, 255, 0.14);
+  border: 1px solid rgba(0, 229, 255, 0.42);
+  border-radius: 8px;
+  padding: 1px 5px;
+  line-height: 1.3;
+}
