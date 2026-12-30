@@ -1,4 +1,4 @@
-// POLTITAN v5.6 — Security-Hardened Mainnet Controller — Live Mainnet dApp Controller
+// POLTITAN v5.7 — Security-Hardened Mainnet Controller — Live Mainnet dApp Controller
 // Strict Wallet-Only Login (No View-Only / Preview Mode), Hidden Total Users,
 // Pure English Default + 10-Language Translator, Today's 1 Titan = POL Rate, Daily Level Tree
 import { POLTITAN_CONFIG, POLTITAN_ABI } from "./config.js?v=1.0.0";
@@ -280,17 +280,76 @@ function fmtDuration(totalSec) {
   return `${pad(hrs)}:${pad(mins)}:${pad(secs)}`;
 }
 
+function getInjectedEthereum() {
+  if (window.ethereum) return window.ethereum;
+  if (window.safepalProvider) return window.safepalProvider;
+  return null;
+}
+
+function isSafePalWallet() {
+  const eth = getInjectedEthereum();
+  const ua = (typeof navigator !== "undefined" && navigator.userAgent) ? navigator.userAgent : "";
+  return Boolean(window.safepalProvider || (eth && eth.isSafePal) || /safepal/i.test(ua));
+}
+
+function isUserRejection(err) {
+  if (!err) return false;
+  if (err.code === "ACTION_REJECTED" || err.code === 4001 || err?.info?.error?.code === 4001) return true;
+  const raw = String(err.shortMessage || err.reason || err.info?.error?.message || err.message || "").toLowerCase();
+  return raw.includes("user rejected") || raw.includes("user denied") || raw.includes("user cancel") || raw.includes("rejected by user");
+}
+
+function extractRevertReason(err) {
+  if (!err) return null;
+  if (err.reason && typeof err.reason === "string" && !/coalesce/i.test(err.reason)) {
+    return err.reason;
+  }
+  const candidates = [
+    err.info?.error?.data?.message,
+    err.info?.error?.message,
+    err.error?.data?.message,
+    err.error?.message,
+    err.shortMessage,
+    err.message
+  ].filter(Boolean).map(String);
+
+  for (const c of candidates) {
+    const low = c.toLowerCase();
+    if (low.includes("insufficient funds") || low.includes("exceeds balance")) {
+      return "Insufficient POL balance for value + gas fee.";
+    }
+    const m = c.match(/execution reverted(?::\s*([^\x22\n]+))?/i);
+    if (m && m[1] && m[1].trim().length > 0 && !/coalesce/i.test(m[1])) {
+      return m[1].trim();
+    }
+  }
+  return null;
+}
+
 function parseError(err) {
   if (!err) return "Unknown error occurred.";
-  if (err.code === "ACTION_REJECTED" || err.code === 4001) {
+  if (isUserRejection(err)) {
     return "Transaction rejected in wallet.";
   }
-  const msg = err.shortMessage || err.reason || err.info?.error?.message || err.message || "";
-  if (msg.toLowerCase().includes("insufficient funds")) {
+  const nested =
+    err.reason ||
+    err.info?.error?.data?.message ||
+    err.info?.error?.message ||
+    err.error?.data?.message ||
+    err.error?.message ||
+    err.shortMessage ||
+    err.message ||
+    "";
+  const low = String(nested).toLowerCase();
+  if (low.includes("insufficient funds") || low.includes("exceeds balance")) {
     return "Insufficient POL balance for value + gas fee.";
   }
-  if (msg.length > 180) return msg.slice(0, 180) + "...";
-  return msg || "Transaction failed. Please check inputs and try again.";
+  if (low.includes("could not coalesce error") || low.includes("failed to fetch") || low.includes("network error")) {
+    return "Wallet RPC error on Polygon. Please check POL balance (200+ POL), refresh page, and try again.";
+  }
+  const clean = String(nested);
+  if (clean.length > 180) return clean.slice(0, 180) + "...";
+  return clean || "Transaction failed. Please check inputs and try again.";
 }
 
 function showToast(message, type = "info", txHash = null) {
@@ -1270,16 +1329,17 @@ function startTickTimer() {
 // WALLET CONNECT & NETWORK SWITCH (STRICT WALLET-ONLY)
 // =========================================================================
 async function switchToPolygon() {
-  if (!window.ethereum) return;
+  const eth = getInjectedEthereum();
+  if (!eth) return;
   try {
-    await window.ethereum.request({
+    await eth.request({
       method: "wallet_switchEthereumChain",
       params: [{ chainId: POLTITAN_CONFIG.CHAIN_ID_HEX }]
     });
   } catch (err) {
     if (err.code === 4902) {
       try {
-        await window.ethereum.request({
+        await eth.request({
           method: "wallet_addEthereumChain",
           params: [{
             chainId: POLTITAN_CONFIG.CHAIN_ID_HEX,
@@ -1318,26 +1378,54 @@ function updateNetworkUI() {
   }
 }
 
+async function fetchWalletBalanceSafe(addr) {
+  if (!addr) return null;
+  if (state.readProvider) {
+    try {
+      return await withTimeout(state.readProvider.getBalance(addr), 6000);
+    } catch {}
+  }
+  if (state.browserProvider && state.browserProvider !== state.readProvider) {
+    try {
+      return await withTimeout(state.browserProvider.getBalance(addr), 6000);
+    } catch {}
+  }
+  return null;
+}
+
 async function connectWallet(silent = false, autoEnter = true) {
   if (!(await ensureEthersLoaded())) {
     if (!silent) showToast("Web3 library failed to load. Please refresh.", "error");
     return false;
   }
-  if (!window.ethereum) {
+  const eth = getInjectedEthereum();
+  if (!eth) {
     $("walletMobileBanner").classList.remove("hidden");
     if (!silent) showToast(t("mobile_wallet_warn"), "warn");
     return false;
   }
   try {
-    const accounts = await window.ethereum.request({
+    const accounts = await eth.request({
       method: silent ? "eth_accounts" : "eth_requestAccounts"
     });
     if (!accounts || accounts.length === 0) return false;
 
-    state.browserProvider = new ethers.BrowserProvider(window.ethereum);
-    const network = await state.browserProvider.getNetwork();
-    state.chainId = Number(network.chainId);
     state.userAddress = ethers.getAddress(accounts[0]);
+    state.browserProvider = new ethers.BrowserProvider(eth);
+
+    // Prefer direct EIP-1193 eth_chainId (avoids SafePal BrowserProvider coalesce errors)
+    let detectedChain = null;
+    try {
+      const cidHex = await eth.request({ method: "eth_chainId" });
+      if (cidHex !== undefined && cidHex !== null) {
+        detectedChain = typeof cidHex === "string" ? parseInt(cidHex, cidHex.startsWith("0x") ? 16 : 10) : Number(cidHex);
+      }
+    } catch {}
+    if (!detectedChain || !Number.isFinite(detectedChain)) {
+      const network = await state.browserProvider.getNetwork();
+      detectedChain = Number(network.chainId);
+    }
+    state.chainId = detectedChain;
 
     updateNetworkUI();
 
@@ -1346,23 +1434,33 @@ async function connectWallet(silent = false, autoEnter = true) {
       return false;
     }
 
-    state.signer = await state.browserProvider.getSigner();
+    try {
+      state.signer = await state.browserProvider.getSigner(state.userAddress);
+    } catch {
+      state.signer = await state.browserProvider.getSigner();
+    }
     state.writeContract = new ethers.Contract(POLTITAN_CONFIG.CONTRACT_ADDRESS, POLTITAN_ABI, state.signer);
 
     if (!state.readContract) {
-      state.readProvider = state.browserProvider;
-      state.readContract = new ethers.Contract(POLTITAN_CONFIG.CONTRACT_ADDRESS, POLTITAN_ABI, state.browserProvider);
+      const rpcOk = await initReadProvider();
+      if (!rpcOk) {
+        state.readProvider = state.browserProvider;
+        state.readContract = new ethers.Contract(POLTITAN_CONFIG.CONTRACT_ADDRESS, POLTITAN_ABI, state.browserProvider);
+      }
       await loadPublicOverview();
-  startLiveAutoSync();
-  if ($("regSponsorInput") && $("regSponsorInput").value.trim()) {
-    handleCheckSponsor(true);
-  }
+      startLiveAutoSync();
+      if ($("regSponsorInput") && $("regSponsorInput").value.trim()) {
+        handleCheckSponsor(true);
+      }
     }
 
-    const bal = await state.browserProvider.getBalance(state.userAddress);
-    const balStr = `${fmtPol(bal, 3)} POL`;
-    $("regWalletBal").textContent = balStr;
-    $("walletBalChip").textContent = `Wallet: ${balStr}`;
+    // Fetch POL balance via reliable Polygon RPC first (never abort connectWallet on SafePal RPC hiccup!)
+    const bal = await fetchWalletBalanceSafe(state.userAddress);
+    if (bal !== null) {
+      const balStr = `${fmtPol(bal, 3)} POL`;
+      $("regWalletBal").textContent = balStr;
+      $("walletBalChip").textContent = `Wallet: ${balStr}`;
+    }
 
     if (autoEnter) {
       await loadAccountDashboard(state.userAddress);
@@ -4518,6 +4616,120 @@ async function waitForReceiptSafe(tx) {
   return null;
 }
 
+async function sendRawEip1193Tx(eth, from, to, data, valueWei, gasLimit, gasPriceWei = null) {
+  const txParams = {
+    from,
+    to,
+    data,
+    value: "0x" + BigInt(valueWei || 0n).toString(16),
+    gas: "0x" + BigInt(gasLimit || 550000n).toString(16)
+  };
+  if (gasPriceWei && BigInt(gasPriceWei) > 0n) {
+    txParams.gasPrice = "0x" + BigInt(gasPriceWei).toString(16);
+  }
+  const txHash = await eth.request({
+    method: "eth_sendTransaction",
+    params: [txParams]
+  });
+  if (!txHash || typeof txHash !== "string") {
+    throw new Error("Wallet did not return a transaction hash.");
+  }
+  return {
+    hash: txHash,
+    wait: () => waitForReceiptSafe({ hash: txHash })
+  };
+}
+
+async function getPolygonGasPriceWei() {
+  if (!state.readProvider) return 45000000000n;
+  try {
+    const fd = await withTimeout(state.readProvider.getFeeData(), 5000);
+    const base = fd && (fd.gasPrice || fd.maxFeePerGas) ? BigInt(fd.gasPrice || fd.maxFeePerGas) : 0n;
+    if (base > 0n) {
+      const bumped = (base * 125n) / 100n;
+      return bumped > 35000000000n ? bumped : 35000000000n;
+    }
+  } catch {}
+  return 45000000000n;
+}
+
+async function sendContractCall(methodName, args = [], valueWei = 0n, fallbackGas = 550000n) {
+  const eth = getInjectedEthereum();
+  if (!eth || !state.userAddress) {
+    throw new Error(t("toast_connect_first"));
+  }
+  if (!state.readContract) {
+    await initReadProvider();
+  }
+
+  const valBig = BigInt(valueWei || 0n);
+  const iface = new ethers.Interface(POLTITAN_ABI);
+  const data = iface.encodeFunctionData(methodName, args);
+
+  // 1. Pre-check POL balance via reliable Polygon RPC (also populates Balance UI on SafePal)
+  if (valBig > 0n) {
+    const bal = await fetchWalletBalanceSafe(state.userAddress);
+    if (bal !== null) {
+      const balStr = `${fmtPol(bal, 3)} POL`;
+      if ($("regWalletBal")) $("regWalletBal").textContent = balStr;
+      if ($("walletBalChip")) $("walletBalChip").textContent = `Wallet: ${balStr}`;
+      if (bal < valBig) {
+        throw new Error(`Insufficient POL balance (${fmtPol(bal, 3)} POL). Required: ${fmtPol(valBig, 2)} POL + gas fee.`);
+      }
+    }
+  }
+
+  // 2. Estimate gas via reliable Polygon RPC (never crash on SafePal internal RPC!)
+  let gasLimit = BigInt(fallbackGas || 550000n);
+  if (state.readProvider) {
+    try {
+      const est = await withTimeout(state.readProvider.estimateGas({
+        from: state.userAddress,
+        to: POLTITAN_CONFIG.CONTRACT_ADDRESS,
+        data,
+        value: valBig
+      }), 7000);
+      if (est && est > 0n) {
+        gasLimit = (est * 125n) / 100n;
+        if (gasLimit < 120000n) gasLimit = 120000n;
+      }
+    } catch (estErr) {
+      const rev = extractRevertReason(estErr);
+      if (rev) throw new Error(rev);
+    }
+  }
+
+  // 3. SafePal Native Path: Direct EIP-1193 eth_sendTransaction avoids Ethers v6 eth_feeHistory / coalesce bug
+  if (isSafePalWallet()) {
+    try {
+      return await sendRawEip1193Tx(eth, state.userAddress, POLTITAN_CONFIG.CONTRACT_ADDRESS, data, valBig, gasLimit);
+    } catch (spErr) {
+      if (isUserRejection(spErr)) throw spErr;
+      const gp = await getPolygonGasPriceWei();
+      return await sendRawEip1193Tx(eth, state.userAddress, POLTITAN_CONFIG.CONTRACT_ADDRESS, data, valBig, gasLimit, gp);
+    }
+  }
+
+  // 4. Standard Wallets (MetaMask, Trust Wallet, TokenPocket, OKX, Bitget):
+  //    Pass pre-estimated gasLimit to skip wallet-side estimateGas; auto-fallback to raw EIP-1193 on coalesce errors!
+  try {
+    const overrides = { gasLimit };
+    if (valBig > 0n) overrides.value = valBig;
+    return await state.writeContract[methodName](...args, overrides);
+  } catch (wErr) {
+    if (isUserRejection(wErr)) throw wErr;
+    const rev = extractRevertReason(wErr);
+    if (rev) throw new Error(rev);
+    try {
+      return await sendRawEip1193Tx(eth, state.userAddress, POLTITAN_CONFIG.CONTRACT_ADDRESS, data, valBig, gasLimit);
+    } catch (fbErr) {
+      if (isUserRejection(fbErr)) throw fbErr;
+      const gp = await getPolygonGasPriceWei();
+      return await sendRawEip1193Tx(eth, state.userAddress, POLTITAN_CONFIG.CONTRACT_ADDRESS, data, valBig, gasLimit, gp);
+    }
+  }
+}
+
 async function sendTx(btnEl, labelPending, txFactory, successMsg, onConfirmed = null) {
   if (!assertContractIntegrity()) return false;
   if (!state.writeContract || state.chainId !== POLTITAN_CONFIG.CHAIN_ID) {
@@ -4714,28 +4926,29 @@ async function handleRegister() {
     await sendTx(
       $("registerBtn"),
       "Activating ID...",
-      () => state.writeContract.register(ethers.getAddress(raw), { value: valueWei }),
-      "Welcome to POL-TITAN! Your ID is now active."
-    );
-  } else if (/^\d+$/.test(raw)) {
-    const sponsorAddr = await resolveUserIdentifier(raw);
-    if (!sponsorAddr) {
-      showToast(t("toast_sponsor_not_found"), "error");
-      return;
-    }
-    await sendTx(
-      $("registerBtn"),
-      "Activating ID...",
-      () => state.writeContract.register(sponsorAddr, { value: valueWei }),
+      () => sendContractCall("register", [ethers.getAddress(raw)], valueWei, 650000n),
       "Welcome to POL-TITAN! Your ID is now active."
     );
   } else {
-    await sendTx(
-      $("registerBtn"),
-      "Activating ID...",
-      () => state.writeContract.registerByUsername(raw, { value: valueWei }),
-      "Welcome to POL-TITAN! Your ID is now active."
-    );
+    const sponsorAddr = await resolveUserIdentifier(raw);
+    if (sponsorAddr) {
+      await sendTx(
+        $("registerBtn"),
+        "Activating ID...",
+        () => sendContractCall("register", [sponsorAddr], valueWei, 650000n),
+        "Welcome to POL-TITAN! Your ID is now active."
+      );
+    } else if (/^\d+$/.test(raw)) {
+      showToast(t("toast_sponsor_not_found"), "error");
+      return;
+    } else {
+      await sendTx(
+        $("registerBtn"),
+        "Activating ID...",
+        () => sendContractCall("registerByUsername", [raw], valueWei, 650000n),
+        "Welcome to POL-TITAN! Your ID is now active."
+      );
+    }
   }
 }
 
@@ -4772,7 +4985,7 @@ async function handleSetUsername() {
   await sendTx(
     $("setUsernameBtn"),
     "Saving...",
-    () => state.writeContract.setManualUsername(uname),
+    () => sendContractCall("setManualUsername", [uname], 0n, 250000n),
     `Username "${uname}" saved permanently!`
   );
 }
@@ -4789,7 +5002,7 @@ async function handleWithdraw() {
   await sendTx(
     $("withdrawBtn"),
     "Withdrawing...",
-    () => state.writeContract.withdraw(),
+    () => sendContractCall("withdraw", [], 0n, 450000n),
     "Withdrawal confirmed! POL sent to your wallet.",
     async (txHash) => {
       markLocalSyncOrWithdraw(state.userAddress);
@@ -4812,7 +5025,7 @@ async function handleClaimFailed() {
   await sendTx(
     $("claimFailedBtn"),
     "Claiming...",
-    () => state.writeContract.claimFailedTransfer(),
+    () => sendContractCall("claimFailedTransfer", [], 0n, 250000n),
     "Failed transfer balance recovered to your wallet!",
     async (txHash) => {
       recordLocalTxLog("withdraw", state.userAddress, {
@@ -4847,7 +5060,7 @@ async function handleRetopup() {
   await sendTx(
     $("retopupBtn"),
     "Processing Re-Topup...",
-    () => state.writeContract.retopup(totalWei, useRepWei, { value: freshWei }),
+    () => sendContractCall("retopup", [totalWei, useRepWei], freshWei, 550000n),
     "Re-Topup successful! Your 5x cap has been expanded.",
     async (txHash) => {
       if (state.userAddress) {
@@ -4891,7 +5104,7 @@ async function handleTransferRepurchase() {
     await sendTx(
       $("transferRepBtn"),
       "Sending...",
-      () => state.writeContract.transferRepurchase(ethers.getAddress(target), amtWei),
+      () => sendContractCall("transferRepurchase", [ethers.getAddress(target), amtWei], 0n, 300000n),
       "Repurchase POL transferred successfully!",
       logTransfer
     );
@@ -4905,7 +5118,7 @@ async function handleTransferRepurchase() {
     await sendTx(
       $("transferRepBtn"),
       "Sending...",
-      () => state.writeContract.transferRepurchase(resolvedAddr, amtWei),
+      () => sendContractCall("transferRepurchase", [resolvedAddr, amtWei], 0n, 300000n),
       "Repurchase POL transferred successfully!",
       logTransfer
     );
@@ -4913,7 +5126,7 @@ async function handleTransferRepurchase() {
     await sendTx(
       $("transferRepBtn"),
       "Sending...",
-      () => state.writeContract.transferRepurchaseByUsername(target, amtWei),
+      () => sendContractCall("transferRepurchaseByUsername", [target, amtWei], 0n, 320000n),
       "Repurchase POL transferred successfully!",
       logTransfer
     );
@@ -4977,7 +5190,7 @@ async function executeConfirmedNftSale() {
     $("claimNftBtn"),
     "Selling NFT...",
     async () => {
-      const tx = await state.writeContract.claimNftFund();
+      const tx = await sendContractCall("claimNftFund", [], 0n, 450000n);
       lastTxHash = tx.hash;
       return tx;
     },
@@ -4999,7 +5212,7 @@ async function handleSyncAccount() {
   const ok = await sendTx(
     $("syncAccountBtn"),
     "Syncing...",
-    () => state.writeContract.syncAccountBatch(state.userAddress, maxDays),
+    () => sendContractCall("syncAccountBatch", [state.userAddress, maxDays], 0n, 500000n),
     `Account synced up to ${maxDays} days!`
   );
   if (ok) markLocalSyncOrWithdraw(state.userAddress);
@@ -5015,7 +5228,7 @@ async function handleCreatorRefill() {
   await sendTx(
     $("crRefillBtn"),
     "Refilling...",
-    () => state.writeContract.refillShortfall({ value: valueWei }),
+    () => sendContractCall("refillShortfall", [], valueWei, 300000n),
     "Shortfall refill confirmed!"
   );
 }
@@ -5036,7 +5249,7 @@ async function handleCreatorFlashover() {
   await sendTx(
     $("crFlashoverBtn"),
     "Collecting...",
-    () => state.writeContract.collectCappedFlashover(list),
+    () => sendContractCall("collectCappedFlashover", [list], 0n, 500000n),
     `Flashover collected for ${list.length} user(s)!`
   );
 }
@@ -5047,7 +5260,7 @@ async function handleCreatorSweep() {
   await sendTx(
     $("crSweepBtn"),
     "Sweeping...",
-    () => state.writeContract.sweepAfterInactivity(),
+    () => sendContractCall("sweepAfterInactivity", [], 0n, 400000n),
     "Inactivity sweep executed successfully."
   );
 }
@@ -5260,9 +5473,10 @@ function bindEvents() {
   $("crFlashoverBtn").addEventListener("click", handleCreatorFlashover);
   $("crSweepBtn").addEventListener("click", handleCreatorSweep);
 
-  if (window.ethereum) {
-    window.ethereum.on("accountsChanged", () => window.location.reload());
-    window.ethereum.on("chainChanged", () => window.location.reload());
+  const eth = getInjectedEthereum();
+  if (eth && typeof eth.on === "function") {
+    eth.on("accountsChanged", () => window.location.reload());
+    eth.on("chainChanged", () => window.location.reload());
   }
 }
 
@@ -5285,9 +5499,10 @@ async function boot() {
   if ($("regSponsorInput") && $("regSponsorInput").value.trim()) {
     handleCheckSponsor(true);
   }
-  if (window.ethereum) {
+  const ethBoot = getInjectedEthereum();
+  if (ethBoot) {
     try {
-      const accs = await window.ethereum.request({ method: "eth_accounts" });
+      const accs = await ethBoot.request({ method: "eth_accounts" });
       if (accs && accs.length > 0) {
         let shouldAutoEnter = false;
         try {
