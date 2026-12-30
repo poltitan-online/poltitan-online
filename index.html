@@ -21,7 +21,7 @@
   <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet" crossorigin="anonymous" />
   <!-- Google Fonts -->
   <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" crossorigin="anonymous" />
-  <link rel="stylesheet" href="./style.css?v=6.0.0" />
+  <link rel="stylesheet" href="./style.css?v=6.1.0" />
 </head>
 <body>
 
@@ -1032,6 +1032,20 @@
           <!-- CLICKABLE BREADCRUMB TRAIL -->
           <div id="genBreadcrumb" class="gen-breadcrumb"></div>
 
+          <!-- STATUS LEGEND & TEAM MEMBER SEARCH BAR -->
+          <div class="gen-legend-row">
+            <span class="gen-leg-item"><span class="vt-status-dot on"></span> <span data-i18n="status_active">Active</span></span>
+            <span class="gen-leg-item"><span class="vt-status-dot off"></span> <span data-i18n="ld_not_active">Not Active</span></span>
+            <span class="gen-leg-tip"><i class="fa-regular fa-hand-pointer"></i> <span data-i18n="gen_tap_details_tip">Tap ID for details</span></span>
+          </div>
+
+          <div class="gen-search-row">
+            <input type="text" id="genSearchInput" class="form-input" data-i18n-placeholder="ph_gen_search" placeholder="Search Member ID, Username, or 0x..." autocomplete="off" />
+            <button type="button" id="genSearchBtn" class="btn-outline-cyan btn-check-sponsor">
+              <i class="fa-solid fa-magnifying-glass"></i> <span data-i18n="btn_search">Search</span>
+            </button>
+          </div>
+
           <!-- DISPLAY MODE SWITCHER: VISUAL TREE DIAGRAM vs ALL LEVELS (L1-L11) -->
           <div class="gen-mode-switch">
             <button type="button" id="genModeVisualBtn" class="gen-mode-btn active">
@@ -1073,7 +1087,7 @@
 
           <!-- PANE B: ALL LEVELS LIST VIEW (L1 - L11 WITH ACTIVE FILTER) -->
           <div id="genLevelsPane" class="hidden">
-            <div id="genRootCard" class="gen-root-card">
+            <div id="genRootCard" class="gen-root-card clickable-root-card" role="button" tabindex="0">
               <div class="gen-root-top">
                 <span class="gen-lvl0-pill" data-i18n="gen_root_badge">Level 0 • Root</span>
                 <span id="genRootStatusBadge" class="status-badge badge-green" data-i18n="status_active">Active</span>
@@ -2188,7 +2202,84 @@
     </div>
   </div>
 
+
+  <!-- =========================================================
+       GENEALOGY MEMBER DETAILS BOTTOM-SHEET POPUP
+       (Unilevel Multi-Leg: Shows Details + Open Member Tree)
+       ========================================================= -->
+  <div id="genMemberModal" class="modal-overlay modal-sheet-overlay hidden">
+    <div class="modal-card gen-member-sheet">
+      <div class="sheet-handle" aria-hidden="true"></div>
+
+      <div class="gm-header">
+        <div class="gm-head-left">
+          <div id="gmAvatarCircle" class="gm-avatar">
+            <i class="fa-solid fa-user"></i>
+          </div>
+          <div class="gm-title-wrap">
+            <h3 id="gmTitleName">--</h3>
+            <div class="gm-sub-badges">
+              <span id="gmStatusPill" class="status-badge badge-green" data-i18n="status_active">Active</span>
+              <span id="gmLevelPill" class="gm-lvl-chip hidden">L1</span>
+            </div>
+          </div>
+        </div>
+        <button type="button" id="closeGenMemberBtn" class="close-drawer-btn" aria-label="Close">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <!-- 3 QUICK STATS BOXES -->
+      <div class="gm-kpi-strip">
+        <div class="gm-kpi-box">
+          <span data-i18n="lbl_directs">Directs</span>
+          <strong id="gmDirectsVal" class="txt-cyan">0</strong>
+        </div>
+        <div class="gm-kpi-box">
+          <span data-i18n="lt_titans_tag">Titans</span>
+          <strong id="gmTitansVal" class="txt-emerald">0</strong>
+          <small id="gmTitansSub" class="gm-kpi-sub">Q: 0 · UQ: 0</small>
+        </div>
+        <div class="gm-kpi-box">
+          <span data-i18n="hist_th_cap">5x Cap</span>
+          <strong id="gmMaxCapVal" class="txt-gold">0 POL</strong>
+        </div>
+      </div>
+
+      <!-- MEMBER ON-CHAIN DETAILS LIST -->
+      <div class="info-list gm-details-list">
+        <div class="info-row">
+          <span data-i18n="lbl_sponsor">Sponsor</span>
+          <strong id="gmSponsorVal">--</strong>
+        </div>
+        <div class="info-row">
+          <span data-i18n="lbl_joined_on">Joined On</span>
+          <strong id="gmJoinDateVal">--</strong>
+        </div>
+        <div class="info-row">
+          <span data-i18n="lbl_wallet">Wallet</span>
+          <strong class="gm-wallet-actions">
+            <span id="gmWalletVal" class="mono">0x0000...0000</span>
+            <button type="button" id="gmCopyWalletBtn" class="gm-icon-mini" title="Copy Wallet">
+              <i class="fa-regular fa-copy"></i>
+            </button>
+            <a id="gmExplorerLink" class="gm-icon-mini" href="#" target="_blank" rel="noopener noreferrer" title="PolygonScan">
+              <i class="fa-solid fa-arrow-up-right-from-square"></i>
+            </a>
+          </strong>
+        </div>
+      </div>
+
+      <!-- PRIMARY ACTION: OPEN MEMBER TREE (Hidden on Current Root) -->
+      <button type="button" id="gmOpenTreeBtn" class="btn-emerald-glow full-width gm-open-tree-btn">
+        <i class="fa-solid fa-diagram-project"></i>
+        <span data-i18n="btn_open_member_tree">Open Member Tree</span>
+        <i class="fa-solid fa-arrow-right"></i>
+      </button>
+    </div>
+  </div>
+
   <!-- LIVE MODULE CONTROLLER -->
-  <script type="module" src="./ui-app.js?v=6.0.0"></script>
+  <script type="module" src="./ui-app.js?v=6.1.0"></script>
 </body>
 </html>
