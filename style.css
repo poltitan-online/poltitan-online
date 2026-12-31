@@ -4995,3 +4995,29 @@ button:disabled { opacity: 0.45; cursor: not-allowed !important; }
   font-size: 13.5px;
   letter-spacing: 0.3px;
 }
+
+/* =========================================================
+   v6.2 MEMBER POPUP 2x2 TOTAL TEAM KPI & NFT WITHDRAWAL TX LINK
+   ========================================================= */
+.gm-kpi-strip.gm-kpi-2x2 {
+  grid-template-columns: repeat(2, 1fr);
+  gap: 9px;
+}
+.gm-kpi-box.gm-kpi-team {
+  border-color: rgba(0, 229, 255, 0.34);
+  background: linear-gradient(155deg, rgba(0, 229, 255, 0.08) 0%, #060e1c 100%);
+}
+.gm-kpi-box strong {
+  font-size: 16px;
+}
+.nft-tx-mini-link {
+  display: inline-block;
+  margin-top: 2px;
+  font-size: 9.5px;
+  color: var(--cyan);
+  font-weight: 700;
+  text-decoration: none;
+}
+.nft-tx-mini-link:hover {
+  text-decoration: underline;
+}

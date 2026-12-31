@@ -1,4 +1,4 @@
-// POLTITAN v6.1 — Security-Hardened Mainnet Controller — Live Mainnet dApp Controller
+// POLTITAN v6.2 — Security-Hardened Mainnet Controller — Live Mainnet dApp Controller
 // Strict Wallet-Only Login (No View-Only / Preview Mode), Hidden Total Users,
 // Pure English Default + 10-Language Translator, Today's 1 Titan = POL Rate, Daily Level Tree
 import { POLTITAN_CONFIG, POLTITAN_ABI } from "./config.js?v=1.0.0";
@@ -149,6 +149,8 @@ const state = {
   joinDaysCache: new Map(),
   titanCycleCache: new Map(),
   nftCreditsLog: [],
+  nftCreditsLoading: false,
+  nftCreditsSyncedKey: "",
   nftSaleRecord: null,
   // Interactive Genealogy Tree State
   genStack: [],          // [{ addr, label }] breadcrumb stack
@@ -164,6 +166,7 @@ const state = {
   genLoading: false,
   genSelectedMemberAddr: null,
   memberDashCache: new Map(),
+  memberTeamCache: new Map(),
   // Level Detail Next Page State
   ldLevel: 2,
   ldMode: "all", // "all" | "active" | "balance"
@@ -1656,6 +1659,8 @@ function startLiveAutoSync() {
             state.genCurrentRoot = null;
             state.titanCycleCache.clear();
       state.memberDashCache.clear();
+      state.memberTeamCache.clear();
+      state.nftCreditsSyncedKey = "";
             setTimeout(() => {
               if (state.userAddress) scanDailyLevelTree(state.userAddress, true);
             }, 1400);
@@ -1835,12 +1840,69 @@ function fmtDateTime(unixSec) {
   }
 }
 
+const MIN_NFT_CREDIT_WEI = 100000000000000n; // 0.0001 POL minimum displayable credit
+
+function sanitizeNftCreditsList(list) {
+  if (!Array.isArray(list)) return [];
+  const seenKey = new Set();
+  const clean = [];
+  for (const row of list) {
+    if (!row) continue;
+    let addedWei = 0n;
+    try {
+      if (row.addedWei !== undefined && row.addedWei !== null) {
+        addedWei = BigInt(row.addedWei);
+      } else if (row.addedPol !== undefined) {
+        const num = Number(row.addedPol);
+        if (Number.isFinite(num) && num >= 0.0001) {
+          addedWei = BigInt(Math.round(num * 1e8)) * 10000000000n;
+        }
+      }
+    } catch {
+      addedWei = 0n;
+    }
+    if (addedWei < MIN_NFT_CREDIT_WEI) continue;
+
+    let totalWei = 0n;
+    try {
+      if (row.totalWei !== undefined && row.totalWei !== null) {
+        totalWei = BigInt(row.totalWei);
+      } else if (row.totalPol !== undefined) {
+        const num = Number(row.totalPol);
+        if (Number.isFinite(num) && num > 0) {
+          totalWei = BigInt(Math.round(num * 1e8)) * 10000000000n;
+        }
+      }
+    } catch {
+      totalWei = 0n;
+    }
+
+    const txHash = safeTxHash(row.txHash);
+    const dedup = txHash ? `tx:${txHash.toLowerCase()}` : `ts:${Number(row.ts || 0)}:${totalWei.toString()}`;
+    if (seenKey.has(dedup)) continue;
+    seenKey.add(dedup);
+
+    clean.push({
+      ts: Number(row.ts || 0),
+      addedWei: addedWei.toString(),
+      addedPol: Number(ethers.formatEther(addedWei)),
+      totalWei: totalWei.toString(),
+      totalPol: Number(ethers.formatEther(totalWei)),
+      txHash: txHash || null
+    });
+  }
+  clean.sort((a, b) => (b.ts - a.ts) || (BigInt(b.totalWei) > BigInt(a.totalWei) ? 1 : -1));
+  return clean.slice(0, 100);
+}
+
 function loadLocalNftCredits(addr) {
+  const key = addr.toLowerCase();
+  // Clean up legacy v1 cache that could contain rounded +0.0000 POL entries
+  try { localStorage.removeItem(`poltitan_nft_credits_${key}`); } catch {}
   try {
-    const raw = localStorage.getItem(`poltitan_nft_credits_${addr.toLowerCase()}`);
+    const raw = localStorage.getItem(`poltitan_nft_credits_v2_${key}`);
     if (raw) {
-      const parsed = JSON.parse(raw);
-      if (Array.isArray(parsed)) return parsed;
+      return sanitizeNftCreditsList(JSON.parse(raw));
     }
   } catch {}
   return [];
@@ -1848,7 +1910,8 @@ function loadLocalNftCredits(addr) {
 
 function saveLocalNftCredits(addr, list) {
   try {
-    localStorage.setItem(`poltitan_nft_credits_${addr.toLowerCase()}`, JSON.stringify(list.slice(0, 100)));
+    const clean = sanitizeNftCreditsList(list);
+    localStorage.setItem(`poltitan_nft_credits_v2_${addr.toLowerCase()}`, JSON.stringify(clean));
   } catch {}
 }
 
@@ -1866,25 +1929,192 @@ function saveLocalNftSale(addr, rec) {
   } catch {}
 }
 
-async function syncNftHistoryAndSale(targetAddr, dash, liveNftWei) {
-  const key = targetAddr.toLowerCase();
-  const livePolNum = Number(ethers.formatEther(liveNftWei || 0n));
+async function fetchSystemWithdrawTxs() {
+  const contractLower = POLTITAN_CONFIG.CONTRACT_ADDRESS.toLowerCase();
+  const selWithdraw = ethers.id("withdraw()").slice(0, 10).toLowerCase();
 
-  // 1. Track live POL value additions with exact date & time
-  const credits = loadLocalNftCredits(key);
-  const lastTotal = credits.length > 0 ? Number(credits[0].totalPol || 0) : 0;
-  if (livePolNum > 0 && livePolNum > lastTotal + 0.000001) {
-    const delta = livePolNum - lastTotal;
-    credits.unshift({
-      ts: Math.floor(Date.now() / 1000),
-      addedPol: Number(delta.toFixed(4)),
-      totalPol: Number(livePolNum.toFixed(4))
-    });
-    saveLocalNftCredits(key, credits);
+  const [v1Txs, v2Txs] = await Promise.all([
+    fetchBlockscoutList("txlist", contractLower, "desc", 100),
+    fetchBlockscoutV2Txs(contractLower)
+  ]);
+
+  const txMap = new Map();
+  for (const tx of [...v2Txs, ...v1Txs]) {
+    if (!tx || !tx.hash) continue;
+    const hk = tx.hash.toLowerCase();
+    if (!txMap.has(hk) || (!txMap.get(hk).input && tx.input) || (!txMap.get(hk).blockNumber && tx.blockNumber)) {
+      txMap.set(hk, tx);
+    }
   }
-  state.nftCreditsLog = credits;
 
-  // 2. Check Sale Record (local + on-chain Polygon Blockscout claimNftFund tx)
+  const list = [];
+  for (const tx of txMap.values()) {
+    if (tx.isError === "1") continue;
+    if ((tx.to || "").toLowerCase() !== contractLower) continue;
+    const inp = (tx.input || "").toLowerCase();
+    if (!inp.startsWith(selWithdraw)) continue;
+    const blockNum = parseInt(tx.blockNumber, 10) || 0;
+    const ts = parseInt(tx.timeStamp, 10) || 0;
+    if (blockNum <= 0) continue;
+    list.push({
+      hash: tx.hash,
+      from: tx.from || "",
+      blockNumber: blockNum,
+      timeStamp: ts
+    });
+  }
+
+  // Chronological ascending order (oldest withdrawal -> newest withdrawal)
+  list.sort((a, b) => (a.blockNumber - b.blockNumber) || (a.timeStamp - b.timeStamp));
+  return list;
+}
+
+async function readUserNftWeiOnContract(contract, addr, blockTag) {
+  try {
+    const d = await withTimeout(contract.getUserDirectDashboard(addr, { blockTag }), 5500);
+    if (!d) return null;
+    const c = BigInt(d.nftClaimable || 0n);
+    const f = BigInt(d.nftFrozenAmount || 0n);
+    return c > 0n ? c : f;
+  } catch {
+    return null;
+  }
+}
+
+async function openArchiveContractForBlock(sampleBlock, addr) {
+  const blockTag = Math.max(1, Number(sampleBlock));
+  if (state.readContract) {
+    const test = await readUserNftWeiOnContract(state.readContract, addr, blockTag);
+    if (test !== null) {
+      return { contract: state.readContract, tempProvider: null };
+    }
+  }
+  for (const url of ARCHIVE_RPC_URLS) {
+    let p = null;
+    try {
+      p = new ethers.JsonRpcProvider(url, POLTITAN_CONFIG.CHAIN_ID, { staticNetwork: true });
+      const c = new ethers.Contract(POLTITAN_CONFIG.CONTRACT_ADDRESS, POLTITAN_ABI, p);
+      const test = await readUserNftWeiOnContract(c, addr, blockTag);
+      if (test !== null) {
+        return { contract: c, tempProvider: p };
+      }
+      if (typeof p.destroy === "function") p.destroy();
+    } catch {
+      if (p && typeof p.destroy === "function") {
+        try { p.destroy(); } catch {}
+      }
+    }
+  }
+  return { contract: null, tempProvider: null };
+}
+
+async function fetchOnChainNftCreditsFromWithdrawals(targetAddr, dash, liveNftWei, saleRec) {
+  const key = targetAddr.toLowerCase();
+  const isRoot = Boolean(
+    BigInt(dash.userId || 0n) === 1n ||
+    (dash.sponsor || "").toLowerCase() === ZERO_ADDRESS ||
+    (state.rootUserAddr && key === state.rootUserAddr)
+  );
+
+  const [withdrawTxs, joinInfo] = await Promise.all([
+    fetchSystemWithdrawTxs(),
+    fetchJoinTimestamp(targetAddr, isRoot).catch(() => null)
+  ]);
+
+  const joinTs = (joinInfo && joinInfo.joinTs > 0) ? joinInfo.joinTs : 0;
+  const maxTs = (dash.nftClaimed && saleRec && saleRec.ts > 0) ? saleRec.ts : 0;
+
+  let eligibleTxs = withdrawTxs.filter((tx) => {
+    if (joinTs > 0 && tx.timeStamp > 0 && tx.timeStamp < joinTs - 120) return false;
+    if (maxTs > 0 && tx.timeStamp > 0 && tx.timeStamp > maxTs) return false;
+    return true;
+  });
+
+  // Cap to latest 45 withdrawals for fast mobile UX
+  if (eligibleTxs.length > 45) {
+    eligibleTxs = eligibleTxs.slice(-45);
+  }
+
+  if (eligibleTxs.length === 0) {
+    return { credits: [], archiveOk: false, latestWithdrawTx: null };
+  }
+
+  const firstBlock = eligibleTxs[0].blockNumber;
+  const { contract: histContract, tempProvider } = await openArchiveContractForBlock(firstBlock, targetAddr);
+  if (!histContract) {
+    return { credits: [], archiveOk: false, latestWithdrawTx: eligibleTxs[eligibleTxs.length - 1] };
+  }
+
+  try {
+    // Baseline right before the earliest withdrawal in window
+    let prevWei = 0n;
+    if (firstBlock > 1) {
+      const preVal = await readUserNftWeiOnContract(histContract, targetAddr, firstBlock - 1);
+      if (preVal !== null) prevWei = preVal;
+    }
+
+    // Fetch post-withdrawal NFT balance for every withdrawal in small batches
+    const postVals = new Array(eligibleTxs.length).fill(null);
+    const BATCH = 4;
+    for (let i = 0; i < eligibleTxs.length; i += BATCH) {
+      const slice = eligibleTxs.slice(i, i + BATCH);
+      const resArr = await Promise.all(
+        slice.map((tx) => readUserNftWeiOnContract(histContract, targetAddr, tx.blockNumber))
+      );
+      for (let k = 0; k < resArr.length; k++) {
+        postVals[i + k] = resArr[k];
+      }
+    }
+
+    const entries = [];
+    for (let i = 0; i < eligibleTxs.length; i++) {
+      const tx = eligibleTxs[i];
+      const postWei = postVals[i];
+      if (postWei === null) continue;
+      if (postWei > prevWei) {
+        const deltaWei = postWei - prevWei;
+        if (deltaWei >= MIN_NFT_CREDIT_WEI) {
+          entries.push({
+            ts: tx.timeStamp,
+            addedWei: deltaWei.toString(),
+            addedPol: Number(ethers.formatEther(deltaWei)),
+            totalWei: postWei.toString(),
+            totalPol: Number(ethers.formatEther(postWei)),
+            txHash: tx.hash
+          });
+        }
+      }
+      prevWei = postWei;
+    }
+
+    // If a brand-new withdrawal just occurred (not yet indexed in explorer) and liveNftWei increased
+    if (!dash.nftClaimed && liveNftWei > prevWei && (liveNftWei - prevWei) >= MIN_NFT_CREDIT_WEI) {
+      const tailDelta = liveNftWei - prevWei;
+      entries.push({
+        ts: Math.floor(Date.now() / 1000),
+        addedWei: tailDelta.toString(),
+        addedPol: Number(ethers.formatEther(tailDelta)),
+        totalWei: liveNftWei.toString(),
+        totalPol: Number(ethers.formatEther(liveNftWei)),
+        txHash: null
+      });
+    }
+
+    // Newest withdrawal credit first
+    entries.reverse();
+    return { credits: entries, archiveOk: true, latestWithdrawTx: eligibleTxs[eligibleTxs.length - 1] };
+  } finally {
+    if (tempProvider && typeof tempProvider.destroy === "function") {
+      try { tempProvider.destroy(); } catch {}
+    }
+  }
+}
+
+async function syncNftHistoryAndSale(targetAddr, dash, liveNftWei, forceRefresh = false) {
+  const key = targetAddr.toLowerCase();
+  const liveWeiBig = BigInt(liveNftWei || 0n);
+
+  // 1. Check Sale Record first (needed as upper bound if NFT was already sold)
   let saleRec = loadLocalNftSale(key);
   if (dash.nftClaimed && (!saleRec || !saleRec.txHash)) {
     const contractLower = POLTITAN_CONFIG.CONTRACT_ADDRESS.toLowerCase();
@@ -1903,7 +2133,6 @@ async function syncNftHistoryAndSale(targetAddr, dash, liveNftWei) {
           const inp = (tx.input || "").toLowerCase();
           if (claimSelector && inp.startsWith(claimSelector)) {
             let soldPol = saleRec ? saleRec.amountPol : null;
-            // Try fetching internal tx POL transfer amount for this exact tx hash
             try {
               const iUrl = `https://polygon.blockscout.com/api?module=account&action=txlistinternal&txhash=${tx.hash}`;
               const iData = await fetchJsonWithTimeout(iUrl, 8000);
@@ -1922,7 +2151,7 @@ async function syncNftHistoryAndSale(targetAddr, dash, liveNftWei) {
 
             saleRec = {
               ts: parseInt(tx.timeStamp, 10) || Math.floor(Date.now() / 1000),
-              amountPol: soldPol || (credits.length > 0 ? String(credits[0].totalPol) : "0"),
+              amountPol: soldPol || "0",
               txHash: tx.hash
             };
             saveLocalNftSale(key, saleRec);
@@ -1955,23 +2184,97 @@ async function syncNftHistoryAndSale(targetAddr, dash, liveNftWei) {
     }
   }
 
+  // 2. Load sanitized cached withdrawal-based credits immediately (zero +0.0000 POL rows)
+  let credits = loadLocalNftCredits(key);
+  if (liveWeiBig === 0n && !dash.nftClaimed) {
+    credits = [];
+    saveLocalNftCredits(key, []);
+    state.nftCreditsLog = [];
+    state.nftCreditsSyncedKey = `${key}|0|0`;
+    renderNftHistoryModalContent();
+    return;
+  }
+
+  state.nftCreditsLog = credits;
   renderNftHistoryModalContent();
+
+  // 3. Reconstruct exact on-chain POL additions from real system-wide withdraw() transactions (10% cut)
+  const syncSig = `${key}|${liveWeiBig.toString()}|${dash.nftClaimed ? 1 : 0}`;
+  if (!forceRefresh && state.nftCreditsSyncedKey === syncSig && credits.length > 0) {
+    return;
+  }
+
+  if (state.nftCreditsLoading) return;
+  state.nftCreditsLoading = true;
+  renderNftHistoryModalContent();
+
+  try {
+    const res = await fetchOnChainNftCreditsFromWithdrawals(targetAddr, dash, liveWeiBig, saleRec);
+    if (res.archiveOk) {
+      credits = sanitizeNftCreditsList(res.credits);
+      saveLocalNftCredits(key, credits);
+      state.nftCreditsLog = credits;
+      state.nftCreditsSyncedKey = syncSig;
+    } else {
+      // Exact BigInt fallback if archive RPC is unavailable (strict >= 0.0001 POL delta, NEVER logs +0.0000)
+      let lastRecordedWei = 0n;
+      try {
+        if (credits.length > 0 && credits[0].totalWei) {
+          lastRecordedWei = BigInt(credits[0].totalWei);
+        }
+      } catch {}
+
+      if (liveWeiBig > lastRecordedWei && (liveWeiBig - lastRecordedWei) >= MIN_NFT_CREDIT_WEI) {
+        const deltaWei = liveWeiBig - lastRecordedWei;
+        const latestTx = res.latestWithdrawTx;
+        credits.unshift({
+          ts: (latestTx && latestTx.timeStamp > 0) ? latestTx.timeStamp : Math.floor(Date.now() / 1000),
+          addedWei: deltaWei.toString(),
+          addedPol: Number(ethers.formatEther(deltaWei)),
+          totalWei: liveWeiBig.toString(),
+          totalPol: Number(ethers.formatEther(liveWeiBig)),
+          txHash: (latestTx && latestTx.hash) ? latestTx.hash : null
+        });
+        credits = sanitizeNftCreditsList(credits);
+        saveLocalNftCredits(key, credits);
+        state.nftCreditsLog = credits;
+      }
+      state.nftCreditsSyncedKey = syncSig;
+    }
+  } catch (err) {
+    console.warn("syncNftHistoryAndSale withdrawal scan warning:", err?.message || err);
+  } finally {
+    state.nftCreditsLoading = false;
+    renderNftHistoryModalContent();
+  }
 }
 
 function renderNftHistoryModalContent() {
   const tbody = $("nftCreditsHistoryBody");
   if (tbody) {
-    const list = state.nftCreditsLog || [];
+    const list = (state.nftCreditsLog || []).filter((r) => Number(r.addedPol) >= 0.0001);
     if (list.length === 0) {
-      tbody.innerHTML = `<tr><td colspan="3" class="empty-cell">${t("nft_no_credits")}</td></tr>`;
+      if (state.nftCreditsLoading) {
+        tbody.innerHTML = `<tr><td colspan="3" class="empty-cell"><i class="fa-solid fa-spinner fa-spin"></i> ${t("hist_loading")}</td></tr>`;
+      } else {
+        tbody.innerHTML = `<tr><td colspan="3" class="empty-cell">${t("nft_no_credits")}</td></tr>`;
+      }
     } else {
-      tbody.innerHTML = list.map((row) => `
+      tbody.innerHTML = list.map((row) => {
+        const cleanHash = safeTxHash(row.txHash);
+        const txTag = cleanHash
+          ? `<div><a href="${POLTITAN_CONFIG.EXPLORER_URL}/tx/${cleanHash}" target="_blank" rel="noopener noreferrer" class="nft-tx-mini-link">10% Withdraw Tx ↗</a></div>`
+          : "";
+        return `
         <tr>
-          <td style="font-size:11px;">${fmtDateTime(row.ts)}</td>
+          <td style="font-size:11px;">
+            <div>${fmtDateTime(row.ts)}</div>
+            ${txTag}
+          </td>
           <td class="txt-emerald" style="font-weight:700;">+${Number(row.addedPol).toFixed(4)} POL</td>
           <td style="font-weight:700;">${Number(row.totalPol).toFixed(4)} POL</td>
-        </tr>
-      `).join("");
+        </tr>`;
+      }).join("");
     }
   }
 
@@ -2001,6 +2304,12 @@ function renderNftHistoryModalContent() {
 function openNftHistoryModal() {
   renderNftHistoryModalContent();
   $("nftHistoryModal").classList.remove("hidden");
+  if (state.userAddress && state.dashboard) {
+    const c = BigInt(state.dashboard.nftClaimable || 0n);
+    const f = BigInt(state.dashboard.nftFrozenAmount || 0n);
+    const liveWei = c > 0n ? c : f;
+    syncNftHistoryAndSale(state.userAddress, state.dashboard, liveWei, true);
+  }
 }
 
 function closeNftHistoryModal() {
@@ -3582,6 +3891,8 @@ async function openGenealogyRoot(targetAddr, resetStack = false, pushFromCurrent
       renderGenealogyTreeView();
     }
 
+    state.memberTeamCache.set(checksumAddr.toLowerCase(), { total: totalNodes, active: totalActive });
+
     if (totalNodes === 0) {
       $("genTreeTotal").textContent = "0";
       $("genTreeActive").textContent = "0";
@@ -3617,6 +3928,151 @@ function closeGenMemberModal() {
   const modal = $("genMemberModal");
   if (modal) modal.classList.add("hidden");
   state.genSelectedMemberAddr = null;
+}
+
+function countLoadedSubtreeInGen(targetKey) {
+  // Fast local count from already-loaded state.genLevelsData (covers root or any branch already scanned)
+  const childrenByParent = new Map();
+  for (let lvl = 1; lvl <= 11; lvl++) {
+    const arr = state.genLevelsData[lvl] || [];
+    for (const node of arr) {
+      const pKey = (node.parentAddr || "").toLowerCase();
+      if (!pKey) continue;
+      if (!childrenByParent.has(pKey)) childrenByParent.set(pKey, []);
+      childrenByParent.get(pKey).push(node);
+    }
+  }
+
+  let total = 0;
+  let active = 0;
+  const visited = new Set([targetKey]);
+  const queue = [targetKey];
+  while (queue.length > 0) {
+    const cur = queue.shift();
+    const kids = childrenByParent.get(cur) || [];
+    for (const kNode of kids) {
+      const kAddr = kNode.addr.toLowerCase();
+      if (visited.has(kAddr)) continue;
+      visited.add(kAddr);
+      total++;
+      if (kNode.isActive) active++;
+      queue.push(kAddr);
+    }
+  }
+  return { total, active };
+}
+
+async function computeMemberTotalTeam(checksumAddr, directCountHint = 0) {
+  const key = checksumAddr.toLowerCase();
+
+  // 0 directs -> instant 0 total team
+  if (Number(directCountHint) === 0) {
+    const zeroRes = { total: 0, active: 0 };
+    state.memberTeamCache.set(key, zeroRes);
+    return zeroRes;
+  }
+
+  // Instant if this member is the currently loaded Genealogy Root
+  if (state.genCurrentRoot && state.genCurrentRoot.toLowerCase() === key && !state.genLoading) {
+    let total = 0;
+    let active = 0;
+    for (let l = 1; l <= 11; l++) {
+      const arr = state.genLevelsData[l] || [];
+      total += arr.length;
+      for (const n of arr) if (n.isActive) active++;
+    }
+    const res = { total, active };
+    state.memberTeamCache.set(key, res);
+    return res;
+  }
+
+  // Instant if this member is the logged-in user and treeLevelsData is already loaded
+  if (state.treeLoadedFor === key) {
+    let total = 0;
+    let active = 0;
+    for (let l = 1; l <= 11; l++) {
+      const arr = state.treeLevelsData[l] || [];
+      total += arr.length;
+      for (const n of arr) if (n.isActive) active++;
+    }
+    const res = { total, active };
+    state.memberTeamCache.set(key, res);
+    return res;
+  }
+
+  // Instant if already computed and cached
+  if (state.memberTeamCache.has(key)) {
+    return state.memberTeamCache.get(key);
+  }
+
+  if (!state.readContract) return { total: Number(directCountHint || 0), active: 0 };
+
+  // Full L1 -> L11 BFS scan for this member's downline
+  const visited = new Set([key]);
+  let currentParents = [checksumAddr];
+  let total = 0;
+  let active = 0;
+  const MAX_SCAN = 240;
+  const BATCH = 6;
+
+  try {
+    for (let lvl = 1; lvl <= 11; lvl++) {
+      if (currentParents.length === 0 || total >= MAX_SCAN) break;
+      const nextAddrs = [];
+      for (let i = 0; i < currentParents.length; i += BATCH) {
+        const slice = currentParents.slice(i, i + BATCH);
+        const resArr = await Promise.all(
+          slice.map((p) => state.readContract.getDirectReferrals(p).catch(() => []))
+        );
+        for (const list of resArr) {
+          for (const child of list) {
+            const ck = child.toLowerCase();
+            if (!visited.has(ck) && total + nextAddrs.length < MAX_SCAN) {
+              visited.add(ck);
+              nextAddrs.push(ethers.getAddress(child));
+            }
+          }
+        }
+      }
+      if (nextAddrs.length === 0) break;
+
+      total += nextAddrs.length;
+
+      // Count active members (reusing memberDashCache whenever already fetched)
+      const uncached = [];
+      for (const addr of nextAddrs) {
+        const cachedD = state.memberDashCache.get(addr.toLowerCase());
+        if (cachedD) {
+          if (cachedD.isActive) active++;
+        } else {
+          uncached.push(addr);
+        }
+      }
+      for (let i = 0; i < uncached.length; i += BATCH) {
+        const slice = uncached.slice(i, i + BATCH);
+        const dashArr = await Promise.all(
+          slice.map((a) =>
+            state.readContract.getUserDirectDashboard(a)
+              .then((dd) => ({ a, dd }))
+              .catch(() => null)
+          )
+        );
+        for (const it of dashArr) {
+          if (!it || !it.dd) continue;
+          state.memberDashCache.set(it.a.toLowerCase(), it.dd);
+          if (it.dd.isActive) active++;
+        }
+      }
+
+      currentParents = nextAddrs;
+    }
+  } catch (err) {
+    console.warn("computeMemberTotalTeam warning:", err?.message || err);
+  }
+
+  const res = { total, active };
+  state.memberTeamCache.set(key, res);
+  return res;
 }
 
 async function openGenMemberModal(targetAddr, levelNum = 0) {
@@ -3665,6 +4121,8 @@ async function openGenMemberModal(targetAddr, levelNum = 0) {
     if ($("gmTitleName")) $("gmTitleName").textContent = shortAddr(checksumAddr);
     if ($("gmSponsorVal")) $("gmSponsorVal").textContent = "Loading...";
     if ($("gmJoinDateVal")) $("gmJoinDateVal").textContent = "Loading...";
+    if ($("gmTotalTeamVal")) $("gmTotalTeamVal").textContent = "...";
+    if ($("gmTotalTeamSub")) $("gmTotalTeamSub").textContent = "";
     try {
       d = await withTimeout(state.readContract.getUserDirectDashboard(checksumAddr), 7000);
       if (d) state.memberDashCache.set(key, d);
@@ -3677,6 +4135,7 @@ async function openGenMemberModal(targetAddr, levelNum = 0) {
     const hasU = d.username && d.username.length > 0;
     const displayName = hasU ? d.username : shortAddr(checksumAddr);
     const isAct = Boolean(d.isActive);
+    const directCnt = Number(d.directCount || 0);
     const qTitans = Number(d.liveQualifiedTitans || 0n);
     const uqTitans = Number(d.liveUnqualifiedTitans || 0n);
     const totalTitans = qTitans + uqTitans;
@@ -3687,10 +4146,35 @@ async function openGenMemberModal(targetAddr, levelNum = 0) {
       $("gmStatusPill").textContent = isAct ? t("status_active") : t("ld_not_active");
       $("gmStatusPill").className = isAct ? "status-badge badge-green" : "status-badge badge-gold";
     }
-    if ($("gmDirectsVal")) $("gmDirectsVal").textContent = Number(d.directCount || 0).toString();
+    if ($("gmDirectsVal")) $("gmDirectsVal").textContent = directCnt.toString();
     if ($("gmTitansVal")) $("gmTitansVal").textContent = totalTitans.toString();
     if ($("gmTitansSub")) $("gmTitansSub").textContent = `Q: ${qTitans} · UQ: ${uqTitans}`;
     if ($("gmMaxCapVal")) $("gmMaxCapVal").textContent = `${fmtPol(d.maxCap || 0n, 0)} POL`;
+
+    // Show immediate Total Team estimate (cached or subtree), then verify exact L1-L11 count
+    const cachedTeam = state.memberTeamCache.get(key);
+    if (cachedTeam) {
+      if ($("gmTotalTeamVal")) $("gmTotalTeamVal").textContent = cachedTeam.total.toString();
+      if ($("gmTotalTeamSub")) $("gmTotalTeamSub").textContent = `${t("status_active")}: ${cachedTeam.active}`;
+    } else if (directCnt === 0) {
+      if ($("gmTotalTeamVal")) $("gmTotalTeamVal").textContent = "0";
+      if ($("gmTotalTeamSub")) $("gmTotalTeamSub").textContent = `${t("status_active")}: 0`;
+    } else {
+      const prelim = countLoadedSubtreeInGen(key);
+      if (prelim.total > 0) {
+        if ($("gmTotalTeamVal")) $("gmTotalTeamVal").textContent = prelim.total.toString();
+        if ($("gmTotalTeamSub")) $("gmTotalTeamSub").textContent = `${t("status_active")}: ${prelim.active}`;
+      } else {
+        if ($("gmTotalTeamVal")) $("gmTotalTeamVal").textContent = "...";
+        if ($("gmTotalTeamSub")) $("gmTotalTeamSub").textContent = "";
+      }
+      computeMemberTotalTeam(checksumAddr, directCnt).then((teamRes) => {
+        if (state.genSelectedMemberAddr === checksumAddr) {
+          if ($("gmTotalTeamVal")) $("gmTotalTeamVal").textContent = teamRes.total.toString();
+          if ($("gmTotalTeamSub")) $("gmTotalTeamSub").textContent = `${t("status_active")}: ${teamRes.active}`;
+        }
+      }).catch(() => {});
+    }
 
     // Resolve Sponsor label asynchronously
     if ($("gmSponsorVal")) $("gmSponsorVal").textContent = shortAddr(d.sponsor);
@@ -5188,6 +5672,8 @@ async function sendTx(btnEl, labelPending, txFactory, successMsg, onConfirmed = 
     state.joinDaysCache.clear();
     state.titanCycleCache.clear();
       state.memberDashCache.clear();
+      state.memberTeamCache.clear();
+      state.nftCreditsSyncedKey = "";
 
     await loadPublicOverview();
     if (state.userAddress) {
@@ -5825,6 +6311,8 @@ function bindEvents() {
       state.joinDaysCache.clear();
       state.titanCycleCache.clear();
       state.memberDashCache.clear();
+      state.memberTeamCache.clear();
+      state.nftCreditsSyncedKey = "";
       await loadAccountDashboard(state.userAddress, false);
       loadAllAccountHistories(state.userAddress, true);
     }

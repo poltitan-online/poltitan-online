@@ -21,7 +21,7 @@
   <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" rel="stylesheet" crossorigin="anonymous" />
   <!-- Google Fonts -->
   <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700;800&display=swap" rel="stylesheet" crossorigin="anonymous" />
-  <link rel="stylesheet" href="./style.css?v=6.1.0" />
+  <link rel="stylesheet" href="./style.css?v=6.2.0" />
 </head>
 <body>
 
@@ -2229,11 +2229,16 @@
         </button>
       </div>
 
-      <!-- 3 QUICK STATS BOXES -->
-      <div class="gm-kpi-strip">
+      <!-- 4 QUICK STATS BOXES (2x2: DIRECTS | TOTAL TEAM | TITANS | 5X CAP) -->
+      <div class="gm-kpi-strip gm-kpi-2x2">
         <div class="gm-kpi-box">
           <span data-i18n="lbl_directs">Directs</span>
           <strong id="gmDirectsVal" class="txt-cyan">0</strong>
+        </div>
+        <div class="gm-kpi-box gm-kpi-team">
+          <span data-i18n="kpi_total_team">Total Team</span>
+          <strong id="gmTotalTeamVal" class="txt-cyan">0</strong>
+          <small id="gmTotalTeamSub" class="gm-kpi-sub txt-emerald">Active: 0</small>
         </div>
         <div class="gm-kpi-box">
           <span data-i18n="lt_titans_tag">Titans</span>
@@ -2280,6 +2285,6 @@
   </div>
 
   <!-- LIVE MODULE CONTROLLER -->
-  <script type="module" src="./ui-app.js?v=6.1.0"></script>
+  <script type="module" src="./ui-app.js?v=6.2.0"></script>
 </body>
 </html>
