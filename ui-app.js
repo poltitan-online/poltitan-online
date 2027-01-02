@@ -695,7 +695,7 @@ async function initReadProvider() {
 }
 
 function getDailyRateCacheKey(utcDay) {
-  return `poltitan_fixed_titan_rate_v2_${POLTITAN_CONFIG.CONTRACT_ADDRESS.toLowerCase()}_${utcDay}`;
+  return `poltitan_fixed_titan_rate_v3_${POLTITAN_CONFIG.CONTRACT_ADDRESS.toLowerCase()}_${utcDay}`;
 }
 
 function loadLockedDailyRate(utcDay) {
@@ -833,23 +833,7 @@ async function resolveLiveGlobalTitans(ov) {
       }
     }
 
-    if (liveGlobalTitans === 0) {
-      let levelSumTitans = 0;
-      for (let i = 0; i < addresses.length; i += DASH_BATCH) {
-        const slice = addresses.slice(i, i + DASH_BATCH);
-        const lvlArr = await withTimeout(Promise.all(
-          slice.map((addr) => state.viewerContract.getUserActiveTitansByLevel(addr).catch(() => null))
-        ), 7500).catch(() => []);
-        for (const lvls of lvlArr) {
-          if (!lvls) continue;
-          for (let k = 0; k < lvls.length; k++) {
-            levelSumTitans += Number(lvls[k] || 0n);
-          }
-        }
-      }
-      if (levelSumTitans > 0) liveGlobalTitans = levelSumTitans;
-    }
-
+    // Strictly count ONLY real new-contract Active Titans (never legacy display Titans or migrated old pending balances)
     let effectiveActiveTitans = 0;
     if (scannedAllUsers && liveGlobalTitans > 0) {
       effectiveActiveTitans = liveGlobalTitans;
@@ -857,8 +841,6 @@ async function resolveLiveGlobalTitans(ov) {
       effectiveActiveTitans = Math.max(ovActiveTitans, liveGlobalTitans);
     } else if (liveGlobalTitans > 0) {
       effectiveActiveTitans = liveGlobalTitans;
-    } else if (usersWithPending > 0) {
-      effectiveActiveTitans = usersWithPending;
     }
 
     state.liveGlobalTitans = effectiveActiveTitans;
@@ -1254,11 +1236,9 @@ async function resolveFixedDailyTitanRate(ov, realUtcDay, latestBlk) {
   }
 
   // CASE B: Today UTC day has NOT had any settling tx yet (pre-settlement live calculation for today!)
-  if (effectiveActiveTitans > 0) {
+  if (effectiveActiveTitans > 0 && livePoolPol > 0) {
     const todayBudgetPol = livePoolPol * 0.05;
-    const rate = todayBudgetPol > 0
-      ? (todayBudgetPol / effectiveActiveTitans)
-      : (sumLivePendingPol > 0 ? (sumLivePendingPol / effectiveActiveTitans) : 0);
+    const rate = todayBudgetPol / effectiveActiveTitans;
     if (Number.isFinite(rate) && rate > 0) {
       state.oneTitanPol = rate;
       state.fixedTitanRateDay = realUtcDay;
@@ -1810,10 +1790,9 @@ async function updateSmartSyncVisibility(targetAddr, dash) {
   // Always start hidden
   card.classList.add("hidden");
 
-  // Condition 1: Account MUST have actual pending income / payable payment generated
-  const hasIncome =
-    BigInt(dash.livePendingDaily || 0n) > 0n ||
-    BigInt(dash.totalWithdrawableGross || 0n) > 0n;
+  // Condition 1: Account MUST have actual new pending income / payable payment generated
+  const effSync = getEffectivePendingAndWithdraw(targetAddr, dash);
+  const hasIncome = effSync.pendingDaily > 0n || effSync.gross > 0n;
   if (!hasIncome) return;
 
   const key = targetAddr.toLowerCase();
@@ -2798,6 +2777,101 @@ function applyUniqueNftTheme(targetAddr, userId) {
   setAttr("nftBackPolyPath", "fill", th.accent);
 }
 
+// =========================================================================
+// LEGACY MIGRATED TITAN & ALREADY-CLAIMED PENDING DAILY FILTER
+// Hides old 2+1 legacy Titans (already claimed on old-claim.html) while
+// immediately displaying all new Titans & income earned on PolTitanMain.
+// =========================================================================
+const MIGRATED_LEGACY_USER_MAX_ID = 11;
+const LEGACY_PENDING_PER_TITAN_WEI = 12759650000000000000n; // ~12.75965 POL/titan already claimed on old-claim.html
+
+function getLegacyWithdrawClearedKey(addr) {
+  return `poltitan_new_wd_cleared_${POLTITAN_CONFIG.CONTRACT_ADDRESS.toLowerCase()}_${addr.toLowerCase()}`;
+}
+
+function getLegacyPendingCacheKey(addr) {
+  return `poltitan_legacy_pend_wei_${POLTITAN_CONFIG.CONTRACT_ADDRESS.toLowerCase()}_${addr.toLowerCase()}`;
+}
+
+function markNewContractWithdrawCleared(addr) {
+  if (!addr) return;
+  try { localStorage.setItem(getLegacyWithdrawClearedKey(addr), "1"); } catch {}
+}
+
+function isNewContractWithdrawCleared(addr) {
+  if (!addr) return false;
+  try {
+    if (localStorage.getItem(getLegacyWithdrawClearedKey(addr)) === "1") return true;
+  } catch {}
+  if (state.histLoadedFor === addr.toLowerCase() && Array.isArray(state.histData?.withdrawals)) {
+    if (state.histData.withdrawals.some((w) => w && w.type === "Withdraw")) {
+      markNewContractWithdrawCleared(addr);
+      return true;
+    }
+  }
+  return false;
+}
+
+function getEffectivePendingAndWithdraw(targetAddr, d) {
+  const rawPendingDaily = BigInt(d?.livePendingDaily || 0n);
+  const rawGross = BigInt(d?.totalWithdrawableGross || 0n);
+  const rawNet = BigInt(d?.netWalletOnWithdraw || 0n);
+
+  const legacyTitans = Number(d?.legacyDisplayTitans || 0n);
+  const newQualified = BigInt(d?.liveQualifiedTitans || 0n);
+  const uid = Number(d?.userId || 0n);
+
+  let legacyOffsetWei = 0n;
+  if (
+    targetAddr &&
+    legacyTitans > 0 &&
+    uid > 0 &&
+    uid <= MIGRATED_LEGACY_USER_MAX_ID &&
+    !isNewContractWithdrawCleared(targetAddr)
+  ) {
+    if (newQualified === 0n) {
+      // Zero real new-contract Titans -> 100% of livePendingDaily is migrated legacy pending already claimed on old-claim.html
+      legacyOffsetWei = rawPendingDaily;
+      if (rawPendingDaily > 0n) {
+        try { localStorage.setItem(getLegacyPendingCacheKey(targetAddr), rawPendingDaily.toString()); } catch {}
+      }
+    } else {
+      let cachedLegacy = 0n;
+      try {
+        const s = localStorage.getItem(getLegacyPendingCacheKey(targetAddr));
+        if (s && /^\d+$/.test(s)) cachedLegacy = BigInt(s);
+      } catch {}
+      const approxLegacy = BigInt(legacyTitans) * LEGACY_PENDING_PER_TITAN_WEI;
+      const minExpectedLegacy = (approxLegacy * 99n) / 100n;
+      if (cachedLegacy > 0n && rawPendingDaily >= cachedLegacy) {
+        legacyOffsetWei = cachedLegacy;
+      } else if (rawPendingDaily >= minExpectedLegacy) {
+        legacyOffsetWei = rawPendingDaily >= approxLegacy ? approxLegacy : rawPendingDaily;
+      }
+    }
+  }
+
+  if (legacyOffsetWei <= 0n) {
+    return {
+      pendingDaily: rawPendingDaily,
+      gross: rawGross,
+      net: rawNet,
+      legacyOffsetWei: 0n
+    };
+  }
+
+  const adjPendingDaily = rawPendingDaily > legacyOffsetWei ? (rawPendingDaily - legacyOffsetWei) : 0n;
+  const adjGross = rawGross > legacyOffsetWei ? (rawGross - legacyOffsetWei) : 0n;
+  const adjNet = adjGross === 0n ? 0n : ((adjGross * 70n) / 100n);
+
+  return {
+    pendingDaily: adjPendingDaily,
+    gross: adjGross,
+    net: adjNet,
+    legacyOffsetWei
+  };
+}
+
 function renderUserDashboard(targetAddr, d, levels, directs) {
   const hasUname = d.username && d.username.length > 0;
   const displayUserId = hasUname ? d.username : shortAddr(targetAddr);
@@ -2855,20 +2929,21 @@ function renderUserDashboard(targetAddr, d, levels, directs) {
     $("customUsernameBox").classList.add("hidden");
   }
 
-  $("uWithdrawableGross").textContent = `${fmtPol(d.totalWithdrawableGross)} POL`;
-  $("uNetWithdraw").textContent = `${fmtPol(d.netWalletOnWithdraw)} POL`;
+  const effBal = getEffectivePendingAndWithdraw(targetAddr, d);
+  $("uWithdrawableGross").textContent = `${fmtPol(effBal.gross)} POL`;
+  $("uNetWithdraw").textContent = `${fmtPol(effBal.net)} POL`;
   $("uHoldBal").textContent = `${fmtPol(d.holdBalance)} POL`;
-  $("uPendingDaily").textContent = `${fmtPol(d.livePendingDaily)} POL`;
+  $("uPendingDaily").textContent = `${fmtPol(effBal.pendingDaily)} POL`;
   $("uPendingRoyalty").textContent = `${fmtPol(d.pendingRoyalty)} POL`;
   if ($("royPendingPol")) $("royPendingPol").textContent = `${fmtPol(d.pendingRoyalty)} POL`;
   syncRoyaltyLog(targetAddr, d.pendingRoyalty);
 
   $("wHoldBal").textContent = `${fmtPol(d.holdBalance)} POL`;
-  $("wPendingDaily").textContent = `${fmtPol(d.livePendingDaily)} POL`;
+  $("wPendingDaily").textContent = `${fmtPol(effBal.pendingDaily)} POL`;
   $("wPendingRoyalty").textContent = `${fmtPol(d.pendingRoyalty)} POL`;
-  $("wGross").textContent = `${fmtPol(d.totalWithdrawableGross)} POL`;
-  $("wNet").textContent = `${fmtPol(d.netWalletOnWithdraw)} POL`;
-  $("withdrawBtn").disabled = BigInt(d.totalWithdrawableGross) === 0n;
+  $("wGross").textContent = `${fmtPol(effBal.gross)} POL`;
+  $("wNet").textContent = `${fmtPol(effBal.net)} POL`;
+  $("withdrawBtn").disabled = effBal.gross === 0n;
 
   if (BigInt(d.failedTransferBalance) > 0n) {
     $("uFailedBal").textContent = `${fmtPol(d.failedTransferBalance)} POL`;
@@ -2889,24 +2964,14 @@ function renderUserDashboard(targetAddr, d, levels, directs) {
   syncRepurchaseCreditLog(targetAddr, d.repurchaseBalance);
   syncRetopupCalculator(repPol, true);
 
-  // Ensure Today's 1 TITAN is live on Dashboard even if public overview had 0 unsettled stored titans
+  // Ensure Today's 1 TITAN is live ONLY when new contract has real Daily Pool POL & real new Active Titans
   const myLiveTitans = Number(d.liveQualifiedTitans || 0n) + Number(d.liveUnqualifiedTitans || 0n);
-  let myLevelSum = 0;
-  if (levels && levels.length) {
-    for (let k = 0; k < levels.length; k++) myLevelSum += Number(levels[k] || 0n);
-  }
-  const myEffectiveTitans = Math.max(myLiveTitans, myLevelSum);
   if (state.oneTitanPol <= 0 && state.fixedTitanRateDay !== state.currentUtcDay) {
     const ovPoolPol = state.overview ? Number(ethers.formatEther(state.overview.dailyPoolBalance || 0n)) : 0;
     const ovBudgetPol = ovPoolPol * 0.05;
-    const myPendingPol = Number(ethers.formatEther(d.livePendingDaily || 0n));
-    if (ovBudgetPol > 0 && myEffectiveTitans > 0) {
-      const denom = Math.max(state.liveGlobalTitans || 0, myEffectiveTitans);
+    if (ovBudgetPol > 0 && myLiveTitans > 0) {
+      const denom = Math.max(state.liveGlobalTitans || 0, myLiveTitans);
       state.oneTitanPol = ovBudgetPol / denom;
-      updateOneTitanRateUI();
-    } else if (myPendingPol > 0) {
-      const denom = Math.max(1, myEffectiveTitans);
-      state.oneTitanPol = ovBudgetPol > 0 ? Math.min(ovBudgetPol, myPendingPol / denom) : (myPendingPol / denom);
       updateOneTitanRateUI();
     }
   }
@@ -3287,6 +3352,7 @@ async function scanDailyLevelTree(rootAddr, forceRescan = false) {
             if (isAct) totalTitanLvlActive++;
           }
           levelNodes.push({
+            userId: Number(d.userId || 0n),
             addr: item.addr,
             username: hasU ? d.username : shortAddr(item.addr),
             isActive: isAct,
@@ -3335,7 +3401,10 @@ function renderLevelMatrixTable() {
     const nodes = state.treeLevelsData[lvl] || [];
     const onChainTitans = Number(state.levelsCounts[lvl - 2] || 0n);
     const totalCnt = nodes.length;
-    const activeCnt = nodes.length > 0 ? nodes.filter((n) => n.isActive).length : onChainTitans;
+    const realNewTitans = state.dashboard
+      ? (Number(state.dashboard.liveQualifiedTitans || 0n) + Number(state.dashboard.liveUnqualifiedTitans || 0n))
+      : 0;
+    const activeCnt = nodes.length > 0 ? nodes.filter((n) => n.isActive).length : (realNewTitans > 0 ? onChainTitans : 0);
     sumTotal += totalCnt;
     sumActive += activeCnt;
 
@@ -3468,24 +3537,42 @@ function renderTitanBreakdownView() {
   const onChainTotal = liveQ + liveUQ;
   const oneTitan = Number(state.oneTitanPol || 0);
 
-  // Per-level data L2..L11 (reconciles unsettled UTC day deltas when liveQ+liveUQ > stored levelsCounts)
+  // Strictly show ONLY real new-contract Titans (strip old legacyDisplayTitans already claimed on old-claim.html)
+  const legacyCnt = d ? Number(d.legacyDisplayTitans || 0n) : 0;
   let rawLevelSum = 0;
   const rawLevels = [];
   for (let lvl = 2; lvl <= 11; lvl++) {
-    const c = Number(state.levelsCounts[lvl - 2] || 0n);
+    const c = onChainTotal === 0 ? 0 : Number(state.levelsCounts[lvl - 2] || 0n);
     const nodes = state.treeLevelsData[lvl] || [];
     const activeIds = nodes.filter((n) => n.isActive).length;
+    const newActiveIds = nodes.filter((n) => n.isActive && Number(n.userId || 0) > MIGRATED_LEGACY_USER_MAX_ID).length;
     rawLevelSum += c;
-    rawLevels.push({ lvl, base: c, activeIds, totalIds: nodes.length, unlocked: directCnt >= lvl });
+    rawLevels.push({ lvl, base: c, activeIds, newActiveIds, totalIds: nodes.length, unlocked: directCnt >= lvl });
+  }
+
+  // If getUserActiveTitansByLevel includes legacyDisplayTitans on top of real new Titans, strip the legacy portion
+  let legacyToStrip = Math.max(0, rawLevelSum - onChainTotal);
+  if (legacyToStrip > 0 && legacyCnt > 0) {
+    legacyToStrip = Math.min(legacyToStrip, legacyCnt);
+    for (const item of rawLevels) {
+      if (legacyToStrip <= 0) break;
+      if (item.base > 0) {
+        const sub = Math.min(legacyToStrip, item.base);
+        item.base -= sub;
+        legacyToStrip -= sub;
+      }
+    }
+    rawLevelSum = rawLevels.reduce((acc, it) => acc + it.base, 0);
   }
 
   let unsettledExtra = Math.max(0, onChainTotal - rawLevelSum);
   if (unsettledExtra > 0) {
-    // Pass 1: assign unsettled live Titans to unlocked levels with active IDs
+    // Pass 1: assign unsettled live Titans to unlocked levels with new active IDs
     for (const item of rawLevels) {
       if (unsettledExtra <= 0) break;
-      if (item.unlocked && item.activeIds > item.base) {
-        const add = Math.min(unsettledExtra, item.activeIds - item.base);
+      const capActive = Math.max(item.newActiveIds, item.activeIds);
+      if (item.unlocked && capActive > item.base) {
+        const add = Math.min(unsettledExtra, capActive - item.base);
         item.base += add;
         unsettledExtra -= add;
       }
@@ -3493,8 +3580,9 @@ function renderTitanBreakdownView() {
     // Pass 2: assign any remaining unsettled live Titans to locked levels with active IDs
     for (const item of rawLevels) {
       if (unsettledExtra <= 0) break;
-      if (!item.unlocked && item.activeIds > item.base) {
-        const add = Math.min(unsettledExtra, item.activeIds - item.base);
+      const capActive = Math.max(item.newActiveIds, item.activeIds);
+      if (!item.unlocked && capActive > item.base) {
+        const add = Math.min(unsettledExtra, capActive - item.base);
         item.base += add;
         unsettledExtra -= add;
       }
@@ -3511,14 +3599,15 @@ function renderTitanBreakdownView() {
     const onChainLvlTitans = item.base;
     const activeIds = item.activeIds;
     const totalIds = item.totalIds;
-    const pendingToday = Math.max(0, activeIds - onChainLvlTitans);
+    // Only brand-new contract activations (userId > 11) count toward "+N Next UTC"
+    const pendingToday = Math.max(0, item.newActiveIds - onChainLvlTitans);
     const unlocked = item.unlocked;
 
     sumLevelTitans += onChainLvlTitans;
     sumActiveL2L11 += activeIds;
     sumPendingNextUtc += pendingToday;
     if (onChainLvlTitans > maxLevelVal) maxLevelVal = onChainLvlTitans;
-    if (activeIds > maxLevelVal) maxLevelVal = activeIds;
+    if (pendingToday > maxLevelVal) maxLevelVal = pendingToday;
 
     rows.push({
       lvl: item.lvl,
@@ -3531,7 +3620,7 @@ function renderTitanBreakdownView() {
     });
   }
 
-  const displayTotalTitans = Math.max(onChainTotal, sumLevelTitans);
+  const displayTotalTitans = onChainTotal;
   const estDailyPol = liveQ * oneTitan;
   const unlockedCount = Math.max(0, Math.min(10, directCnt - 1));
   const unlockPct = Math.min(100, (Math.min(11, directCnt) / 11) * 100);
@@ -5263,6 +5352,19 @@ async function loadAllAccountHistories(targetAddr, forceReload = false) {
 
     state.histData = { directIncome, directIds, withdrawals, retopups, transfers, royalty, repurchaseLog };
     state.histLoadedFor = userLower;
+    if (withdrawals.some((w) => w && w.type === "Withdraw")) {
+      markNewContractWithdrawCleared(targetAddr);
+      if (state.dashboard && state.userAddress && state.userAddress.toLowerCase() === userLower) {
+        const effNow = getEffectivePendingAndWithdraw(targetAddr, state.dashboard);
+        if ($("uWithdrawableGross")) $("uWithdrawableGross").textContent = `${fmtPol(effNow.gross)} POL`;
+        if ($("uNetWithdraw")) $("uNetWithdraw").textContent = `${fmtPol(effNow.net)} POL`;
+        if ($("uPendingDaily")) $("uPendingDaily").textContent = `${fmtPol(effNow.pendingDaily)} POL`;
+        if ($("wPendingDaily")) $("wPendingDaily").textContent = `${fmtPol(effNow.pendingDaily)} POL`;
+        if ($("wGross")) $("wGross").textContent = `${fmtPol(effNow.gross)} POL`;
+        if ($("wNet")) $("wNet").textContent = `${fmtPol(effNow.net)} POL`;
+        if ($("withdrawBtn")) $("withdrawBtn").disabled = effNow.gross === 0n;
+      }
+    }
     renderAllHistoryTables();
   } catch (err) {
     console.error("loadAllAccountHistories error:", err);
@@ -5931,12 +6033,11 @@ async function handleSetUsername() {
 
 async function handleWithdraw() {
   // Capture exact pre-withdrawal amounts BEFORE sendTx refreshes dashboard to 0
-  const preNetPol = state.dashboard
-    ? Number(ethers.formatEther(state.dashboard.netWalletOnWithdraw || 0n)).toFixed(4)
-    : "0.0000";
-  const preGrossPol = state.dashboard
-    ? Number(ethers.formatEther(state.dashboard.totalWithdrawableGross || 0n)).toFixed(4)
-    : "0.0000";
+  const effPre = state.dashboard && state.userAddress
+    ? getEffectivePendingAndWithdraw(state.userAddress, state.dashboard)
+    : { net: 0n, gross: 0n };
+  const preNetPol = Number(ethers.formatEther(effPre.net || 0n)).toFixed(4);
+  const preGrossPol = Number(ethers.formatEther(effPre.gross || 0n)).toFixed(4);
 
   await sendTx(
     $("withdrawBtn"),
@@ -5944,6 +6045,7 @@ async function handleWithdraw() {
     () => sendContractCall("withdraw", [], 0n, 450000n),
     "Withdrawal confirmed! POL sent to your wallet.",
     async (txHash) => {
+      markNewContractWithdrawCleared(state.userAddress);
       markLocalSyncOrWithdraw(state.userAddress);
       recordLocalTxLog("withdraw", state.userAddress, {
         ts: Math.floor(Date.now() / 1000),
