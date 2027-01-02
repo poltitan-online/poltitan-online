@@ -2807,7 +2807,7 @@ const LEGACY_PENDING_PER_TITAN_WEI = 12759650000000000000n; // ~12.75965 POL/tit
 const LEGACY_ZERO_TOLERANCE_WEI = 5000000000000000n;        // 0.005 POL dust tolerance
 
 function getLegacyWithdrawClearedKey(addr) {
-  return `poltitan_new_wd_cleared_${POLTITAN_CONFIG.CONTRACT_ADDRESS.toLowerCase()}_${addr.toLowerCase()}`;
+  return `poltitan_new_wd_cleared_v2_${POLTITAN_CONFIG.CONTRACT_ADDRESS.toLowerCase()}_${addr.toLowerCase()}`;
 }
 
 function getLegacyPendingCacheKey(addr) {
@@ -2823,7 +2823,13 @@ function purgeStaleLegacyRateCaches() {
     const prefix = POLTITAN_CONFIG.CONTRACT_ADDRESS.toLowerCase();
     for (let i = localStorage.length - 1; i >= 0; i--) {
       const k = localStorage.key(i);
-      if (k && (k.startsWith(`poltitan_fixed_titan_rate_v2_${prefix}`) || k.startsWith(`poltitan_fixed_titan_rate_v3_${prefix}`))) {
+      if (
+        k && (
+          k.startsWith(`poltitan_fixed_titan_rate_v2_${prefix}`) ||
+          k.startsWith(`poltitan_fixed_titan_rate_v3_${prefix}`) ||
+          k.startsWith(`poltitan_new_wd_cleared_${prefix}`)
+        )
+      ) {
         localStorage.removeItem(k);
       }
     }
@@ -2845,12 +2851,12 @@ function markNewContractWithdrawCleared(addr) {
 }
 
 function isNewContractWithdrawCleared(addr) {
-  if (!addr) return false;
+  if (!addr || isNewContractPrePayment()) return false;
   try {
     if (localStorage.getItem(getLegacyWithdrawClearedKey(addr)) === "1") return true;
   } catch {}
   if (state.histLoadedFor === addr.toLowerCase() && Array.isArray(state.histData?.withdrawals)) {
-    if (state.histData.withdrawals.some((w) => w && w.type === "Withdraw")) {
+    if (state.histData.withdrawals.some((w) => w && w.type === "Withdraw" && w.onChainNew === true)) {
       markNewContractWithdrawCleared(addr);
       return true;
     }
@@ -4898,7 +4904,7 @@ function renderGenealogyTreeView() {
 // =========================================================================
 function recordLocalTxLog(kind, addr, entry) {
   if (!addr) return;
-  const k = `poltitan_hist_${kind}_${addr.toLowerCase()}`;
+  const k = `poltitan_hist_v2_${POLTITAN_CONFIG.CONTRACT_ADDRESS.toLowerCase()}_${kind}_${addr.toLowerCase()}`;
   try {
     const arr = JSON.parse(localStorage.getItem(k) || "[]");
     const list = Array.isArray(arr) ? arr : [];
@@ -4912,7 +4918,7 @@ function recordLocalTxLog(kind, addr, entry) {
 
 function getLocalTxLog(kind, addr) {
   if (!addr) return [];
-  const k = `poltitan_hist_${kind}_${addr.toLowerCase()}`;
+  const k = `poltitan_hist_v2_${POLTITAN_CONFIG.CONTRACT_ADDRESS.toLowerCase()}_${kind}_${addr.toLowerCase()}`;
   try {
     const arr = JSON.parse(localStorage.getItem(k) || "[]");
     return Array.isArray(arr) ? arr : [];
@@ -5289,7 +5295,8 @@ async function loadAllAccountHistories(targetAddr, forceReload = false) {
           ts,
           type: inp.startsWith(selWithdraw) ? "Withdraw" : "Failed Transfer Claim",
           amountPol: amtStr,
-          txHash: tx.hash
+          txHash: tx.hash,
+          onChainNew: inp.startsWith(selWithdraw)
         });
       } else if (inp.startsWith(selClaimNft)) {
         ownClaimTxHashes.add(hLower);
@@ -5450,7 +5457,7 @@ async function loadAllAccountHistories(targetAddr, forceReload = false) {
 
     state.histData = { directIncome, directIds, withdrawals, retopups, transfers, royalty, repurchaseLog };
     state.histLoadedFor = userLower;
-    if (withdrawals.some((w) => w && w.type === "Withdraw")) {
+    if (!isNewContractPrePayment() && withdrawals.some((w) => w && w.type === "Withdraw" && w.onChainNew === true)) {
       markNewContractWithdrawCleared(targetAddr);
       if (state.dashboard && state.userAddress && state.userAddress.toLowerCase() === userLower) {
         const effNow = getEffectivePendingAndWithdraw(targetAddr, state.dashboard);
