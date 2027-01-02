@@ -1321,10 +1321,8 @@ async function loadPublicOverview() {
     if ($("royGlobalAchievers")) $("royGlobalAchievers").textContent = ov.royaltyAchieversCount.toString();
     if ($("repGlobalPoolMirror")) $("repGlobalPoolMirror").textContent = `${fmtPol(ov.totalRepurchasePool)} POL`;
 
-    if (ov.shortfallAlertActive && ov.liveShortfallPol > 0n) {
-      $("bannerShortfallAmount").textContent = `${fmtPol(ov.liveShortfallPol)} POL`;
-      $("shortfallPublicBanner").classList.remove("hidden");
-    } else {
+    // Shortfall alert is strictly restricted to Creator Admin Panel only (never shown to public/users)
+    if ($("shortfallPublicBanner")) {
       $("shortfallPublicBanner").classList.add("hidden");
     }
 
